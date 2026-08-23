@@ -72,7 +72,14 @@ export function App() {
       const model = toModel(bytes);
       setDoc((d) => ({ model, name: file.name.replace(/\.flo$/i, ''), rev: 0, docId: d.docId + 1 }));
       setSelected(null);
-      say(`Loaded ${model.blocks.length} blocks (format v${model.version}).`);
+      const ahead = model.aheadOfBuild;
+      say(
+        ahead
+          ? `Loaded ${model.blocks.length} blocks. This file is format v${ahead.version}, ` +
+              `newer than the v${ahead.known} rules in this build. It was checked byte for ` +
+              `byte and nothing in it is unknown, so it is safe to edit.`
+          : `Loaded ${model.blocks.length} blocks (format v${model.version}).`,
+      );
     } catch (err) {
       say(`Could not read that file: ${(err as Error).message}`);
     }

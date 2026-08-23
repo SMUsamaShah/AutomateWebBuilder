@@ -132,14 +132,25 @@ describe('editing fidelity', () => {
 });
 
 describe('format version handling', () => {
-  it('refuses a flow newer than the schema understands', () => {
-    // A reader that guessed at unknown fields would desynchronise and quietly
-    // misread the rest of the flow, so a newer version must be rejected.
-    const model = emptyModel();
-    const bytes = fromModel(model);
-    const tampered = new Uint8Array(bytes);
-    new DataView(tampered.buffer).setUint16(4, CURRENT_VERSION + 1, false);
-    expect(() => parseFlo(tampered)).toThrow(/only understands up to/);
+  it('reads a newer flow when the bytes come back identical', () => {
+    // Most releases add fields to a few block types. A file that uses none of
+    // them is readable here, and re-encoding it proves that: an unknown field
+    // would leave bytes unread and throw the stream out of step.
+    const bytes = fromModel(emptyModel());
+    const newer = new Uint8Array(bytes);
+    new DataView(newer.buffer).setUint16(4, CURRENT_VERSION + 2, false);
+    const flow = parseFlo(newer);
+    expect(flow.version).toBe(CURRENT_VERSION + 2);
+    expect(flow.aheadOfBuild).toEqual({ version: CURRENT_VERSION + 2, known: CURRENT_VERSION });
+  });
+
+  it('refuses a newer flow that does not come back identical', () => {
+    // Guessing at unknown fields would quietly misread the rest of the flow.
+    const bytes = fromModel(emptyModel());
+    const newer = new Uint8Array(bytes.length + 1);
+    newer.set(bytes);
+    new DataView(newer.buffer).setUint16(4, CURRENT_VERSION + 2, false);
+    expect(() => parseFlo(newer)).toThrow(new RegExp(`v${CURRENT_VERSION + 2}`));
   });
 
   it('preserves the version a flow arrived with', () => {

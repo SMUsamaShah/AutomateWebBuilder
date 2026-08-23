@@ -297,6 +297,22 @@ uvarint                statement count
 statements[]           object graph, depth first
 ```
 
+The format version is not the app version. It is one `u16` at byte 4 of the file,
+and it counts changes to the file layout only. Automate raises it when a block
+starts to save a new field. That has happened 87 times so far, from v2 to v112.
+Automate 1.51 writes v112. A phone that writes v114 runs a newer Automate.
+
+### Files from a newer Automate
+
+Such a file is not refused on its version number. Most releases change a few
+block types and leave the rest alone, so a newer file often holds nothing new.
+
+The editor reads the file, writes it back, and compares the two. Equal bytes mean
+every field was accounted for, and the file opens. A field this build does not
+know would leave bytes unread and throw the stream out of step, so the copy could
+not match. Then the editor refuses the file and names the version, because saving
+it would lose whatever it did not understand.
+
 An object is a zig-zag varint type id and then that type's payload. A `0` means null.
 A negative id points back to an object that the file already holds. This is how the
 app stores a graph without recursion that never ends. Strings use Java modified

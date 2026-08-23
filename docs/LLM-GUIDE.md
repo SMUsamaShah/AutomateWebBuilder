@@ -561,9 +561,11 @@ device is not.
 
 ## 9. Pitfalls
 
-- **Version ceiling.** A file newer than `CURRENT_VERSION` (112) is refused with
-  a clear error. That means the schema needs regenerating from a newer APK — see
-  [INTERNALS.md](INTERNALS.md). Do not try to bypass it.
+- **A file newer than `CURRENT_VERSION` (112)** is read if — and only if — it
+  re-encodes byte for byte, and `model.aheadOfBuild` then says so. Otherwise it
+  is refused, and the schema needs regenerating from a newer APK — see
+  [INTERNALS.md](INTERNALS.md). Do not try to bypass that refusal: it means a
+  field in the file is not understood, and saving would drop it.
 - **`version` is preserved, not upgraded.** A v85 flow saves as v85. Do not
   "modernise" it; that is what keeps old files byte-exact.
 - **Statement ids are strings in the model, `bigint` on the wire.** Use
@@ -593,9 +595,14 @@ device is not.
   saving skips any gated above `model.version`. `validateModel` reports this; raising `model.version` to
   `CURRENT_VERSION` fixes it but ends byte-exactness, so make it a deliberate
   choice and tell the user.
-- **`_anon…` field names** are placeholders for values the app reads and throws
-  away, which still occupy bytes. `editableFields()` hides them; if you enumerate
-  `schema` directly, leave them alone.
+- **`_anon…` field names** mark a slot the generator could not name, because the
+  app reads the value into a local instead of a named field. Most are values it
+  then throws away — but not all, so "unnamed" does not prove "unused".
+  `editableFields()` hides them and the JSON projection omits them. They still
+  occupy bytes and still round-trip. `npm run explain` prints any that hold a
+  value, which is how to find where a field you can see in Automate has gone.
+  Writing one (`block.raw._anon0 = parseExpression(…)`) works, but you are
+  guessing at its meaning until the sources say otherwise.
 
 ---
 

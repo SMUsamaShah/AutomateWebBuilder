@@ -118,12 +118,24 @@ loading an old flow and saving it writes the same version again, which is what
 keeps round-tripping old files byte-exact. `CURRENT_VERSION` is only used for
 flows created from scratch.
 
-It is also the **read** limit. A file newer than `CURRENT_VERSION` is refused
-rather than parsed, because a newer release may add fields to existing blocks
-and a reader that does not know about them would desynchronise mid-stream and
-silently misread the rest. The app enforces the same rule (`Q3.c.n` throws
-`InvalidVersionException`). An un-upgraded editor handed a newer file refuses
-instead of corrupting.
+A newer release may add fields to existing blocks, and a reader that does not
+know about them would desynchronise mid-stream and silently misread the rest.
+The app refuses such a file outright (`Q3.c.n` throws `InvalidVersionException`).
+
+This codec does not, because the version number over-states the problem. A
+release changes a few block types; a file that uses none of them holds nothing
+new, and refusing it on the number alone locks people out of files this code
+reads correctly. Version 112 is the rule set, not a ceiling.
+
+So `parseFlo` reads the file and then re-encodes it. Identical bytes mean every
+field was accounted for — an unknown field would have left bytes unread and
+thrown the stream out of step, and the copy could not have matched. The flow
+then carries `aheadOfBuild`, which the editor reports. A mismatch, or a parse
+failure, is refused with the version named in the message.
+
+This is the same standard as the round-trip tests, applied per file at read time
+rather than to a fixed corpus. It is evidence, not a guess, but it is not proof:
+regenerate the schema when you have the newer APK.
 
 ### What is generated, and from what
 

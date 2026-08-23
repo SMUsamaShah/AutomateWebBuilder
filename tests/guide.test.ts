@@ -229,11 +229,20 @@ describe('LLM-GUIDE §9 — pitfalls', () => {
     expect(parseFlo(fromModel(model)).version).toBe(85);
   });
 
-  it('refuses a file newer than CURRENT_VERSION', () => {
+  it('reads a file newer than CURRENT_VERSION, and says so', () => {
     const bytes = fromModel(emptyModel());
-    const tampered = new Uint8Array(bytes);
-    new DataView(tampered.buffer).setUint16(4, CURRENT_VERSION + 1, false);
-    expect(() => toModel(tampered)).toThrow(/only understands up to/);
+    const newer = new Uint8Array(bytes);
+    new DataView(newer.buffer).setUint16(4, CURRENT_VERSION + 1, false);
+    const model = toModel(newer);
+    expect(model.aheadOfBuild).toEqual({ version: CURRENT_VERSION + 1, known: CURRENT_VERSION });
+  });
+
+  it('refuses a newer file it cannot reproduce byte for byte', () => {
+    const bytes = fromModel(emptyModel());
+    const newer = new Uint8Array(bytes.length + 1);
+    newer.set(bytes);
+    new DataView(newer.buffer).setUint16(4, CURRENT_VERSION + 1, false);
+    expect(() => toModel(newer)).toThrow(new RegExp(`v${CURRENT_VERSION + 1}`));
   });
 
   it('exposes statement ids as strings on the model', () => {

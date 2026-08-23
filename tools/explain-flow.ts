@@ -84,6 +84,23 @@ function argsOf(block: Block): string[] {
       }
     }
   }
+
+  // Fields the generator could not name. They are hidden everywhere else,
+  // which leaves nothing to look at when a value the app clearly saved does
+  // not appear under any name. Printing the ones that hold something says
+  // which slot it went into, and that slot is writable as `raw._anonN`.
+  // A name can repeat across version-gated variants of the same block, so
+  // print each slot once.
+  const shown = new Set<string>();
+  for (const op of schema[String(block.typeId)]?.ops ?? []) {
+    if (!op.f.startsWith('_anon') || shown.has(op.f)) continue;
+    const v = block.raw[op.f];
+    if (!isExpression(v)) continue;
+    const text = renderExpression(v as never);
+    if (!text) continue;
+    shown.add(op.f);
+    out.push(`${op.f} = ${text}   (unnamed field, see docs/INTERNALS.md)`);
+  }
   return out;
 }
 

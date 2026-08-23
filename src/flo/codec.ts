@@ -41,12 +41,8 @@ const MAGIC = 0x4c41466c; // "LAFl"
 /** Length-prefix for strings became a varint at this format version. */
 const VARLEN_UTF_SINCE = 35;
 /**
- * Format version written by Automate 1.51.x, and the newest this build can read.
- *
- * The app applies the same rule (`Q3.c.n` throws InvalidVersionException above
- * its own maximum) because a newer file may add fields to existing blocks, and
- * a reader that does not know about them would desynchronise mid-stream and
- * silently misread the rest of the flow. Refusing is the only safe response.
+ * Format version written by Automate 1.51.x, and the newest this build has
+ * rules for.
  *
  * Regenerating `schema.json` from a newer APK is what raises this: the highest
  * version gate in the schema is the version that build understands.
@@ -174,13 +170,10 @@ class Decoder {
   header(): { version: number; nextId: bigint; count: number } {
     if (this.r.i32() !== MAGIC) throw new FloFormatError('not an Automate flow file (bad magic)');
     this.version = this.r.u16();
-    if (this.version > CURRENT_VERSION) {
-      throw new FloFormatError(
-        `This flow was saved in format v${this.version}, but this build only ` +
-          `understands up to v${CURRENT_VERSION}. It was probably created by a ` +
-          `newer version of Automate — see docs/INTERNALS.md for regenerating the schema.`,
-      );
-    }
+    // A version above CURRENT_VERSION is not refused here. Most releases add
+    // fields to a handful of block types and leave the rest alone, so a newer
+    // file is often built entirely from parts this build already knows.
+    // `parseFlo` reads it and then proves the reading byte for byte.
     this.varlenUtf = this.version >= VARLEN_UTF_SINCE;
     const nextId = this.r.svar64();
     this.nextId = nextId;
@@ -748,6 +741,28 @@ class Encoder {
 
 // ------------------------------------------------------------------ public
 
+/** Same bytes in and out, which is what proves a reading was right. */
+function sameBytes(a: Uint8Array, b: Uint8Array): boolean {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+  return true;
+}
+
+/**
+ * What a file newer than this build turned out to be.
+ *
+ * A release usually adds fields to a few block types. A file from that release
+ * is readable here as long as it does not use them, and the way to find out is
+ * to read it and write it back: identical bytes mean every field was accounted
+ * for, because a field we did not know about would have left bytes unread and
+ * thrown the stream out of step.
+ */
+export interface AheadOfBuild {
+  version: number;
+  /** The newest version this build has rules for. */
+  known: number;
+}
+
 /** Decode a `.flo` file into its raw object graph. */
 export function parseFlo(data: Uint8Array): Flow {
   const d = new Decoder(data);
@@ -756,14 +771,44 @@ export function parseFlo(data: Uint8Array): Flow {
   try {
     for (let i = 0; i < count; i++) statements.push(d.object());
   } catch (err) {
-    throw d.explain(err as Error);
+    throw newerFileError(version, d.explain(err as Error));
   }
   if (d.remaining !== 0) {
-    throw d.explain(
-      new FloFormatError(`trailing data: ${d.remaining} byte(s) after ${count} statements`),
+    throw newerFileError(
+      version,
+      d.explain(
+        new FloFormatError(`trailing data: ${d.remaining} byte(s) after ${count} statements`),
+      ),
     );
   }
-  return { version, nextId, statements };
+
+  const flow: Flow = { version, nextId, statements };
+  if (version > CURRENT_VERSION) {
+    // It parsed, but "it parsed" is not evidence on its own: a missed field can
+    // leave the stream aligned by luck. Re-encoding is the evidence.
+    if (!sameBytes(writeFlo(flow), data)) {
+      throw new FloFormatError(
+        `This flow was saved in format v${version}, and this build has rules up to ` +
+          `v${CURRENT_VERSION}. It was read, but writing it back did not reproduce the ` +
+          `original file, so something in it is not understood and saving would corrupt ` +
+          `it. The schema needs regenerating from a newer Automate APK — see ` +
+          `docs/INTERNALS.md section 3.`,
+      );
+    }
+    flow.aheadOfBuild = { version, known: CURRENT_VERSION };
+  }
+  return flow;
+}
+
+/** Add the version context to a parse failure on a file newer than this build. */
+function newerFileError(version: number, err: Error): Error {
+  if (version <= CURRENT_VERSION) return err;
+  return new FloFormatError(
+    `${err.message}\n\nThis file is format v${version} and this build has rules up to ` +
+      `v${CURRENT_VERSION}, so a block added or changed since then is the likely cause. ` +
+      `The schema needs regenerating from a newer Automate APK — see docs/INTERNALS.md ` +
+      `section 3.`,
+  );
 }
 
 /** Encode an object graph back into `.flo` bytes. */

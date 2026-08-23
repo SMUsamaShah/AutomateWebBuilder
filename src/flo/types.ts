@@ -104,6 +104,11 @@ export interface Flow {
   nextId: bigint;
   /** Top-level statement list; entries after the first are usually back-refs. */
   statements: FloValue[];
+  /**
+   * Set when the file's format version is newer than this build's rules, and
+   * the reading was checked byte for byte. Absent for files at or below it.
+   */
+  aheadOfBuild?: { version: number; known: number };
 }
 
 /** Wrapper values used to keep non-scalar wire payloads intact. */

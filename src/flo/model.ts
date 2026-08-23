@@ -54,6 +54,11 @@ export interface FlowModel {
   connections: Connection[];
   /** Statement-id order of the original top-level list, to keep saves stable. */
   order: BlockId[];
+  /**
+   * Set when the file was written by a newer Automate than this build has
+   * rules for, and read anyway because it re-encoded byte for byte.
+   */
+  aheadOfBuild?: { version: number; known: number };
 }
 
 /** Field names holding the statement id / cell coordinates on every block. */
@@ -203,7 +208,14 @@ export function toModel(data: Uint8Array): FlowModel {
     }
   }
 
-  return { version: flow.version, nextId: flow.nextId, blocks, connections, order };
+  return {
+    version: flow.version,
+    nextId: flow.nextId,
+    blocks,
+    connections,
+    order,
+    aheadOfBuild: flow.aheadOfBuild,
+  };
 }
 
 /** Serialize the model back to `.flo` bytes. */
