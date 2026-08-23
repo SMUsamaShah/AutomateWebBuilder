@@ -163,7 +163,7 @@ function variableUse(m: FlowModel) {
     seen.add(v);
     const o = v as { _type?: number; [k: string]: unknown };
     if ((o._type ?? 0) >= 1000) return; // a statement, not an expression
-    if (o._type === 102) into.add(String(o.f4289X));
+    if (o._type === 102) into.add(String(o.X));
     for (const val of Object.values(o)) {
       if (Array.isArray(val)) val.forEach((x) => collectReads(x, into));
       else if (val && typeof val === 'object') collectReads(val, into);
@@ -172,20 +172,20 @@ function variableUse(m: FlowModel) {
 
   const nameOf = (v: unknown): string | null =>
     v && typeof v === 'object' && (v as { _type?: number })._type === 102
-      ? String((v as { f4289X: string }).f4289X)
+      ? String((v as { X: string }).X)
       : null;
 
   for (const b of m.blocks) {
     for (const op of schema[String(b.typeId)].ops ?? []) {
       const v = b.raw[op.f];
       // A field cast to the variable type is an assignment target, not a read.
-      if (op.op === 'obj' && op.cast === 'I3.l') {
+      if (op.op === 'obj' && op.cast === 'variable') {
         const n = nameOf(v);
         if (n) written.add(n);
         continue;
       }
       // Destructuring blocks assign a whole array of targets at once.
-      if (op.op === 'objarray' && op.cast === 'I3.l[]') {
+      if (op.op === 'objarray' && op.cast === 'variable[]') {
         for (const item of (v as { _arr?: unknown[] } | undefined)?._arr ?? []) {
           const n = nameOf(item);
           if (n) written.add(n);

@@ -15,6 +15,9 @@
  "com.llamalab.automate.stmt.AppClearCache": [
   "packageName"
  ],
+ "com.llamalab.automate.stmt.AppInstalled": [
+  "packageName"
+ ],
  "com.llamalab.automate.stmt.AppKill": [
   "packageName"
  ],
@@ -47,15 +50,35 @@
   "opstr",
   "packageName"
  ],
+ "com.llamalab.automate.stmt.ArrayAdd": [
+  "varArray"
+ ],
+ "com.llamalab.automate.stmt.ArrayRemove": [
+  "varArray"
+ ],
+ "com.llamalab.automate.stmt.ArraySet": [
+  "varArray"
+ ],
+ "com.llamalab.automate.stmt.ArraySubscriptAction": [
+  "varArray"
+ ],
+ "com.llamalab.automate.stmt.AtomicAdd": [
+  "varAtomic"
+ ],
+ "com.llamalab.automate.stmt.AtomicCompareAndStore": [
+  "varAtomic"
+ ],
+ "com.llamalab.automate.stmt.AtomicLoad": [
+  "varAtomic"
+ ],
+ "com.llamalab.automate.stmt.AtomicStore": [
+  "varAtomic"
+ ],
  "com.llamalab.automate.stmt.AudioVolumeSet": [
   "level"
  ],
  "com.llamalab.automate.stmt.BarcodeScan": [
   "uri"
- ],
- "com.llamalab.automate.stmt.BluetoothGattRead": [
-  "characteristicUuid",
-  "serviceUuid"
  ],
  "com.llamalab.automate.stmt.BroadcastReceive": [
   "action"
@@ -65,6 +88,9 @@
  ],
  "com.llamalab.automate.stmt.CalendarEventGet": [
   "eventUri"
+ ],
+ "com.llamalab.automate.stmt.CallNumber": [
+  "phoneNumber"
  ],
  "com.llamalab.automate.stmt.CloudMessageSend": [
   "toAccount"
@@ -112,6 +138,15 @@
  "com.llamalab.automate.stmt.DestructuringAssign": [
   "variables"
  ],
+ "com.llamalab.automate.stmt.DictionaryPut": [
+  "varDictionary"
+ ],
+ "com.llamalab.automate.stmt.DictionaryRemove": [
+  "varDictionary"
+ ],
+ "com.llamalab.automate.stmt.DictionarySubscriptAction": [
+  "varDictionary"
+ ],
  "com.llamalab.automate.stmt.EmailSend": [
   "host"
  ],
@@ -151,9 +186,6 @@
  "com.llamalab.automate.stmt.FileWrite": [
   "targetFile"
  ],
- "com.llamalab.automate.stmt.FlowStart": [
-  "flowUri"
- ],
  "com.llamalab.automate.stmt.FtpAction": [
   "host"
  ],
@@ -163,6 +195,7 @@
  ],
  "com.llamalab.automate.stmt.FtpDownload": [
   "host",
+  "localPath",
   "remotePath"
  ],
  "com.llamalab.automate.stmt.FtpList": [
@@ -178,6 +211,7 @@
  ],
  "com.llamalab.automate.stmt.FtpUpload": [
   "host",
+  "localPath",
   "remotePath"
  ],
  "com.llamalab.automate.stmt.GDriveDelete": [
@@ -228,6 +262,20 @@
  ],
  "com.llamalab.automate.stmt.InputMethodSet": [
   "inputMethod"
+ ],
+ "com.llamalab.automate.stmt.InterfaceAdapterUpdate": [
+  "adapterViewId"
+ ],
+ "com.llamalab.automate.stmt.InterfaceItemRequest": [
+  "adapterViewId",
+  "interfaceUri"
+ ],
+ "com.llamalab.automate.stmt.InterfaceLayoutUpdate": [
+  "interfaceUri",
+  "layoutXml"
+ ],
+ "com.llamalab.automate.stmt.InterfaceRequest": [
+  "interfaceUri"
  ],
  "com.llamalab.automate.stmt.KeySend": [
   "keyCode"
@@ -293,6 +341,9 @@
  "com.llamalab.automate.stmt.ShellCommandSuperuser": [
   "command"
  ],
+ "com.llamalab.automate.stmt.ShortcutStart": [
+  "intent"
+ ],
  "com.llamalab.automate.stmt.ShortcutUpdate": [
   "shortcutId"
  ],
@@ -309,29 +360,14 @@
  "com.llamalab.automate.stmt.SpeakToFile": [
   "message"
  ],
- "com.llamalab.automate.stmt.SystemPropertyGet": [
-  "name"
- ],
- "com.llamalab.automate.stmt.SystemSettingGet": [
-  "name"
- ],
- "com.llamalab.automate.stmt.SystemSettingSet": [
-  "name"
- ],
  "com.llamalab.automate.stmt.TextRecognition": [
   "uri"
- ],
- "com.llamalab.automate.stmt.TimeZoneSet": [
-  "timeZone"
  ],
  "com.llamalab.automate.stmt.UssdRequest": [
   "request"
  ],
- "com.llamalab.automate.stmt.VariablesGive": [
-  "takerFiberUri"
- ],
- "com.llamalab.automate.stmt.WakeOnLanSend": [
-  "macAddress"
+ "com.llamalab.automate.stmt.VariableAssign": [
+  "variable"
  ],
  "com.llamalab.automate.stmt.WallpaperLiveSet": [
   "className",

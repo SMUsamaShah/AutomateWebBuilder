@@ -109,18 +109,20 @@ interface Connection {
 }
 ```
 
-`raw` is a plain object keyed by field name, plus `_type`. Three fields have
-obfuscated names because the app's own code does:
+`raw` is a plain object keyed by field name, plus `_type`. Three fields carry
+names this project chose, because the app's own names for them are obfuscated
+and change with every release:
 
 | Field | Meaning |
 | --- | --- |
-| `f15575X` | statement id (`bigint`) |
-| `f15576Y` | grid x |
-| `f15577Z` | grid y |
+| `_id` | statement id (`bigint`) |
+| `_x` | grid x |
+| `_y` | grid y |
 
-Leave those to `fromModel()`. Any other `fXXXXX`-style name is a field whose
-real name the decompiler could not recover; it still round-trips, and you can
-usually identify it from its position in `editableFields()`.
+Leave those to `fromModel()`. A short upper-case name (`L1`, `y0`) is a field
+whose real name is obfuscated in the app itself; an `_anonN` name is one the
+generator could not tie to a field at all. Both round-trip untouched, and
+`npm run explain` prints any `_anonN` that holds a value.
 
 ---
 
@@ -561,7 +563,7 @@ device is not.
 
 ## 9. Pitfalls
 
-- **A file newer than `CURRENT_VERSION` (112)** is read if — and only if — it
+- **A file newer than `CURRENT_VERSION` (114)** is read if — and only if — it
   re-encodes byte for byte, and `model.aheadOfBuild` then says so. Otherwise it
   is refused, and the schema needs regenerating from a newer APK — see
   [INTERNALS.md](INTERNALS.md). Do not try to bypass that refusal: it means a

@@ -20,6 +20,9 @@ import { buildFlow } from '../examples/app-usage-today';
 
 const original = fromModel(buildFlow());
 
+/** A version past this build's rules, whatever they are today. */
+const AHEAD = CURRENT_VERSION + 2;
+
 /** The same bytes, relabelled — what a newer Automate writes for such a flow. */
 function atVersion(v: number): Uint8Array {
   const copy = new Uint8Array(original);
@@ -29,36 +32,36 @@ function atVersion(v: number): Uint8Array {
 
 describe('a file newer than this build', () => {
   it('opens when everything in it is understood', () => {
-    const model = toModel(atVersion(114));
+    const model = toModel(atVersion(AHEAD));
     expect(model.blocks.length).toBe(buildFlow().blocks.length);
-    expect(model.aheadOfBuild).toEqual({ version: 114, known: CURRENT_VERSION });
+    expect(model.aheadOfBuild).toEqual({ version: AHEAD, known: CURRENT_VERSION });
   });
 
   it('saves back at its own version, not downgraded to ours', () => {
-    // Writing v112 into a file the phone made at v114 would be a silent
+    // Writing our version into a file the phone made at a newer one is a silent
     // downgrade, and the phone would then read it under the wrong rules.
-    const out = fromModel(toModel(atVersion(114)));
-    expect(new DataView(out.buffer, out.byteOffset).getUint16(4)).toBe(114);
-    expect(Buffer.compare(Buffer.from(out), Buffer.from(atVersion(114)))).toBe(0);
+    const out = fromModel(toModel(atVersion(AHEAD)));
+    expect(new DataView(out.buffer, out.byteOffset).getUint16(4)).toBe(AHEAD);
+    expect(Buffer.compare(Buffer.from(out), Buffer.from(atVersion(AHEAD)))).toBe(0);
   });
 
   it('is refused when it carries something this build cannot account for', () => {
     const extra = new Uint8Array(original.length + 1);
-    extra.set(atVersion(114));
-    expect(() => toModel(extra)).toThrow(/format v114/);
+    extra.set(atVersion(AHEAD));
+    expect(() => toModel(extra)).toThrow(new RegExp(`format v${AHEAD}`));
     expect(() => toModel(extra)).toThrow(/regenerat/i);
   });
 
   it('names the version in the failure, so the cause is not a guess', () => {
     const extra = new Uint8Array(original.length + 1);
-    extra.set(atVersion(114));
+    extra.set(atVersion(AHEAD));
     let message = '';
     try {
       toModel(extra);
     } catch (err) {
       message = (err as Error).message;
     }
-    expect(message).toContain('v114');
+    expect(message).toContain(`v${AHEAD}`);
     expect(message).toContain(`v${CURRENT_VERSION}`);
     expect(message).toContain('INTERNALS.md');
   });

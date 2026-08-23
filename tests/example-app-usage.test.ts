@@ -128,7 +128,7 @@ describe('app usage example', () => {
       renderExpression(b.raw.command as never).includes('dumpsys'),
     )!;
     // The concatenation's right operand is the literal the device receives.
-    const tail = (adb.raw.command as { f4654Y: { f4649X: string } }).f4654Y.f4649X;
+    const tail = (adb.raw.command as { Y: { X: string } }).Y.X;
     expect(tail).toBe(
       ' | grep -A 5 "In-memory daily stats" | grep totalTimeUsed' +
         ` | sed 's/.*totalTimeUsed="\\([^"]*\\)".*/\\1/' | head -n 1`,

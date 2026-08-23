@@ -77,13 +77,15 @@ for m in re.finditer(r'<integer name="([\w.]+)">(0x[0-9a-fA-F]+|\d+)</integer>',
                      open(os.path.join(RESV, "integers.xml")).read()):
     integers[m.group(1)] = int(m.group(2), 0)
 
+def clean_string(s):
+    s = s.replace("\\'", "'").replace('\\"', '"').replace("\\n", "\n")
+    return re.sub(r"<[^>]+>", "", s)  # strip html tags
+
+
 def res_string(rid):
     t = public.get(rid)
     if t and t[0] == "string":
-        s = strings.get(t[1], "")
-        s = s.replace("\\'", "'").replace('\\"', '"').replace("\\n", "\n")
-        s = re.sub(r"<[^>]+>", "", s)  # strip html tags
-        return s
+        return clean_string(strings.get(t[1], ""))
     return None
 
 def res_integer(rid):
@@ -95,6 +97,36 @@ def res_integer(rid):
 def res_name(rid):
     t = public.get(rid)
     return t[1] if t else None
+
+
+# jadx inlined resource ids as integers in the 1.51 decompile and leaves them
+# as `C2541R.string.stmt_delay_title` in the 1.53 one. Accept either: the
+# symbolic form is better anyway, since it names the resource outright.
+R_REF = re.compile(r"^[\w.$]*R\.(\w+)\.(\w+)$")
+
+
+def res_value(tok, kind):
+    """Resolve an annotation value to a string, an int, or a resource name."""
+    if tok is None:
+        return None
+    tok = tok.strip()
+    m = R_REF.match(tok)
+    if m:
+        rtype, name = m.group(1), m.group(2)
+        if kind == "name":
+            return name
+        if kind == "string":
+            return clean_string(strings.get(name, "")) if name in strings else None
+        if kind == "integer":
+            return integers.get(name)
+        return None
+    if tok.startswith('"'):
+        return tok.strip('"')
+    if re.fullmatch(r"-?\d+", tok):
+        rid = int(tok)
+        return {"name": res_name, "string": res_string, "integer": res_integer}[kind](rid)
+    return None
+
 
 # layout -> ports (side -> kind)
 LAYOUT_PORTS = {}
@@ -116,32 +148,110 @@ def resolve_int(tok):
     tok = tok.strip()
     if re.fullmatch(r"-?\d+", tok):
         return int(tok)
-    m = re.fullmatch(r"com\.llamalab\.android\.system\.MoreOsConstants\.(\w+)", tok)
+    # jadx writes the reference qualified or bare depending on the imports.
+    m = re.fullmatch(r"(?:com\.llamalab\.android\.system\.)?MoreOsConstants\.(\w+)", tok)
     if m:
         return constants[m.group(1)]
     raise ValueError(f"cannot resolve {tok}")
 
 # ---------------- registry ----------------
-reg_src = open(os.path.join(SRC, "Q3/g.java")).read()
-init = re.search(r"new Q3\.g\((.*?)\);\n", reg_src, re.S).group(1)
+# Obfuscated names are not stable across releases. Between 1.51 and 1.53 the
+# registry moved from Q3.g to R3.g, expressions from K3 to L3, values from I3
+# to J3, and jadx renumbered its own synthetic names (K3.C1036d -> L3.C1039d)
+# on top of that. Nothing below hardcodes those letters: the registry is found
+# by what it contains, and everything keyed off it is keyed by wire type id,
+# which cannot drift because it is what the file format stores.
 
+def find_registry():
+    """The class holding the type-id table."""
+    for dirpath, dirnames, files in os.walk(SRC):
+        dirnames.sort()
+        for f in sorted(files):
+            if not f.endswith(".java"):
+                continue
+            path = os.path.join(dirpath, f)
+            with open(path, errors="replace") as fh:
+                text = fh.read()
+            if all(s in text for s in ("Delay.class", "Interact.class", "FlowBeginning.class")):
+                return path, text
+    sys.exit(f"could not find the type registry under {SRC}")
+
+
+REG_PATH, reg_src = find_registry()
+print(f"registry: {os.path.relpath(REG_PATH, SRC)}", file=sys.stderr)
+
+# Simple name -> fully qualified, from the registry's own imports. jadx writes
+# the entries unqualified, so without this every class is ambiguous.
+imports = {}
+for m in re.finditer(r"^import ([\w.$]+);", reg_src, re.M):
+    imports[m.group(1).rsplit(".", 1)[1]] = m.group(1)
+reg_pkg = (re.search(r"^package ([\w.]+);", reg_src, re.M) or [None, ""])[1]
+
+
+def resolve_cls(tok):
+    """`Delay` -> `com.llamalab.automate.stmt.Delay`, `J3.l` -> `J3.l`."""
+    tok = tok.strip()
+    head, _, rest = tok.partition(".")
+    if head in imports:
+        return imports[head] + ("." + rest if rest else "")
+    if "." in tok:
+        return tok  # already qualified, or an unimported package like J3.l
+    return f"{reg_pkg}.{tok}" if reg_pkg else tok
+
+
+# The initializer runs to the end of a very long single statement.
+init = re.search(r"new (?:[\w.]+\.)?g\((new [ac]\(1?\d\d.*?)\);\n", reg_src, re.S)
+if not init:
+    sys.exit(f"could not read the type table out of {REG_PATH}")
+init = init.group(1)
+
+# Both jadx emission styles: qualified (`new Q3.g.a(`) and bare (`new a(`).
+Q = r"(?:[\w.]+\.g\.)?"
 registry = {}
-for m in re.finditer(r"new Q3\.g\.a\(([^,]+), ([\w.$]+)\.class\)", init):
-    registry[resolve_int(m.group(1))] = {"kind": "struct", "cls": m.group(2)}
-for m in re.finditer(r"new Q3\.g\.b\(([^,]+), ([\w.$\[\]]+)\.class\)", init):
-    registry[resolve_int(m.group(1))] = {"kind": "objarray", "cls": m.group(2)}
-for m in re.finditer(r"new Q3\.g\.c\(([^,]+), ([\w.$]+)\.f\d+\w*\)", init):
-    registry[resolve_int(m.group(1))] = {"kind": "singleton", "cls": m.group(2)}
-# Primitive built-in types (ids 1..41) — verified against Q3.g.d.* inner classes.
-PRIMS = {
-    1: "java.lang.Boolean", 3: "boolean[]", 4: "java.lang.Byte", 6: "byte[]",
-    7: "java.lang.Character", 9: "char[]", 10: "java.lang.Double", 12: "double[]",
-    13: "java.lang.Float", 15: "float[]", 16: "java.lang.Integer", 18: "int[]",
-    19: "java.lang.Long", 21: "long[]", 22: "java.lang.Short", 24: "short[]",
-    25: "java.lang.String", 40: "I3.b",
+for m in re.finditer(rf"new {Q}a\(([^,]+), ([\w.$]+)\.class\)", init):
+    registry[resolve_int(m.group(1))] = {"kind": "struct", "cls": resolve_cls(m.group(2))}
+for m in re.finditer(rf"new {Q}b\(([^,]+), ([\w.$\[\]]+)\.class\)", init):
+    registry[resolve_int(m.group(1))] = {"kind": "objarray", "cls": resolve_cls(m.group(2))}
+for m in re.finditer(rf"new {Q}c\(([^,]+), ([\w.$]+)\.f\d+\w*\)", init):
+    registry[resolve_int(m.group(1))] = {"kind": "singleton", "cls": resolve_cls(m.group(2))}
+
+# Scalars are registered by no-argument inner classes, so they carry their id
+# in a super() call rather than in the table. Read those directly: assuming
+# them would be assuming the wire layout.
+PRIMS = {}
+for m in re.finditer(r"super\((\d+), ([\w.$\[\]]+)\.class\)", reg_src):
+    tid, cls = int(m.group(1)), m.group(2)
+    if cls.startswith(("boolean", "byte", "char", "double", "float", "int", "long", "short")):
+        PRIMS[tid] = cls
+    elif cls in ("Boolean", "Byte", "Character", "Double", "Float", "Integer", "Long", "Short", "String"):
+        PRIMS[tid] = "java.lang." + cls
+for want in (1, 16, 25):
+    if want not in PRIMS:
+        sys.exit(f"no scalar registered at type id {want} — the registry parse is wrong")
+# The bignum scalar sits one id below its own array, which the table does name.
+for tid, ent in list(registry.items()):
+    if ent["kind"] == "objarray" and not ent["cls"].startswith("java."):
+        PRIMS.setdefault(tid - 1, ent["cls"])
+for pid, pcls in sorted(PRIMS.items()):
+    registry.setdefault(pid, {"kind": "prim", "cls": pcls})
+
+# The annotation package carrying titles, icons and connector ids. Renamed too
+# (E3 -> F3 between 1.51 and 1.53), so read it off a block that has to have one.
+_delay_src = open(os.path.join(SRC, "com/llamalab/automate/stmt/Delay.java"), errors="replace").read()
+_ann = re.search(r'@(\w+)\.f\("[\w./-]+\.html"\)', _delay_src)
+if not _ann:
+    sys.exit("could not find the annotation package on stmt/Delay.java")
+ANN = _ann.group(1)
+print(f"annotations: @{ANN}.*", file=sys.stderr)
+
+# These four are referenced below by name but obfuscated, so bind them to
+# whatever this APK calls the class registered at their (stable) type id.
+UNSTABLE = {
+    133: "K3.F",  # dictionary literal
+    1275: "com.llamalab.automate.stmt.RunnableC1535o0",
+    1360: "com.llamalab.automate.stmt.N",
+    1419: "com.llamalab.automate.stmt.X",
 }
-for pid, pcls in PRIMS.items():
-    registry[pid] = {"kind": "prim", "cls": pcls}
 
 # ---------------- scope-aware java parsing ----------------
 class Scope:
@@ -189,6 +299,36 @@ def scope_source(src, scope, exclude_children=True):
         text = "\n".join(pieces)
     return text
 
+JAVA_LANG = {
+    "Boolean", "Byte", "Character", "CharSequence", "Class", "Double", "Float",
+    "Integer", "Long", "Number", "Object", "Short", "String", "StringBuilder",
+    "Throwable",
+}
+
+
+def qualify_type(name, raw):
+    if not name:
+        return name
+    # java.lang is imported implicitly, so it is never in the import list.
+    if name.split("<")[0].strip() in JAVA_LANG:
+        return "java.lang." + name.split("<")[0].strip()
+    """Qualify a type name the way the declaring file's imports do.
+
+    jadx writes `extends IntermittentAction` where an older build wrote the
+    package too. Left bare, the superclass walk stops at the first hop and
+    every inherited field is lost.
+    """
+    name = name.split("<")[0].strip()
+    head = name.split(".")[0]
+    m = re.search(rf"^import ([\w.$]*\.{re.escape(head)});", raw, re.M)
+    if m:
+        return m.group(1) + name[len(head):]
+    if "." in name:
+        return name
+    pkg = re.search(r"^package ([\w.]+);", raw, re.M)
+    return f"{pkg.group(1)}.{name}" if pkg else name
+
+
 class JavaClass:
     def __init__(self, fqcn, path, inner=None):
         self.fqcn = fqcn
@@ -212,19 +352,19 @@ class JavaClass:
         self.extends = None
         m = re.search(r"(?:class|interface) \w+(?:<[^>]*>)? extends ([\w.$]+)", self.src)
         if m:
-            self.extends = m.group(1)
+            self.extends = qualify_type(m.group(1), raw)
         self.annotations = {}
         # class-level annotations appear before class decl in raw (may precede scope start)
         head = raw[: raw.find("class ")] if not inner else self.src[:200]
-        for am in re.finditer(r"@E3\.(\w)\((\d+|\"[^\"]*\")\)", raw[:raw.index("public") + 100] if False else raw.split("class " + (inner or fqcn.split(".")[-1]))[0]):
+        for am in re.finditer(rf"@{ANN}\.(\w)\((\d+|\"[^\"]*\"|[\w.$]*R\.\w+\.\w+)\)", raw[:raw.index("public") + 100] if False else raw.split("class " + (inner or fqcn.split(".")[-1]))[0]):
             self.annotations[am.group(1)] = am.group(2)
-        # fields with optional E3.d annotation
+        # fields with optional connector annotation
         self.fields = OrderedDict()
         self.field_conn = {}
-        for fm in re.finditer(r"(?:@E3\.d\((\d+)\)\s+)?public (?:final )?([\w.$\[\]<>]+) (\w+)(?: = [^;]+)?;", self.src):
+        for fm in re.finditer(rf"(?:@{ANN}\.d\((\d+|[\w.$]*R\.\w+\.\w+)\)\s+)?public (?:final )?([\w.$\[\]<>]+) (\w+)(?: = [^;]+)?;", self.src):
             self.fields[fm.group(3)] = fm.group(2)
             if fm.group(1):
-                self.field_conn[fm.group(3)] = int(fm.group(1))
+                self.field_conn[fm.group(3)] = fm.group(1)
 
     def method_body(self, name, nargs=None):
         lines = self.src.split("\n")
@@ -241,6 +381,16 @@ class JavaClass:
                     if depth > 0 or lines[j].strip() != "}":
                         body.append(lines[j].strip())
                     j += 1
+                # jadx gives up on some large methods and emits a stub. The
+                # body then says nothing about the wire layout, so parsing it
+                # would invent one. Refuse, and let the manual spec take over.
+                if any("Method not decompiled" in b for b in body):
+                    raise ParseFail(f"jadx could not decompile {name}()")
+                # Its own notes, though, are just comments in the way.
+                body = [
+                    b for b in body
+                    if not b.startswith(("/*", "*", "//")) and not b.endswith("*/")
+                ]
                 return body, args
         return None, None
 
@@ -272,6 +422,147 @@ class ParseFail(Exception):
     pass
 
 DECL_RE = re.compile(r"^(?:boolean|int|long|float|double|short|byte|char|java\.lang\.\w+|[\w.$\[\]<>]+) \w+;$")
+
+_discovered = {}
+
+
+def _anchor_type(fqcn, field, what):
+    """Read an obfuscated name off a class that must declare it."""
+    jc = load_class(fqcn)
+    t = jc.fields.get(field) if jc else None
+    if not t:
+        sys.exit(f"could not read {what}: {fqcn}.{field} is not there")
+    return resolve_fq(t, jc)
+
+
+def STMT_REF():
+    """Interface a statement's successor fields are typed as (1.51: InterfaceC1482k2)."""
+    if "stmt_ref" not in _discovered:
+        _discovered["stmt_ref"] = _anchor_type(
+            "com.llamalab.automate.stmt.Action", "onComplete", "the statement-reference interface"
+        )
+        print(f"statement refs: {_discovered['stmt_ref']}", file=sys.stderr)
+    return _discovered["stmt_ref"]
+
+
+def VARARGS_BASE():
+    """The class that declares the variadic read (1.51: K3.a0, 1.53: L3.a0).
+
+    Not the nearest named superclass: 1.53 has an intermediate
+    (expr.func.VariadicFunction) that declares nothing. The check downstream
+    asks whether a class inherits the variadic read, so this has to name the
+    class the read is actually on.
+    """
+    if "varargs" not in _discovered:
+        # Start above Max: 1.53 has Max declaring its own copy of the read, so
+        # Max is not the class the other variadic functions share.
+        anchor = load_class("com.llamalab.automate.expr.func.Max")
+        if anchor is None:
+            sys.exit("no source for expr/func/Max.java")
+        cur = anchor.extends
+        while cur:
+            jc = load_class(cur)
+            if jc is None:
+                break
+            body, args = jc.method_body(READ_NAME(), nargs=1)
+            if body is not None:
+                cvar = args[0].split()[-1]
+                joined = " ".join(l for l in body if l)
+                if re.fullmatch(rf"(?:this\.)?[bc]\({cvar}\);", joined):
+                    _discovered["varargs"] = cur
+                    print(f"variadic base: {cur}", file=sys.stderr)
+                    break
+            cur = jc.extends
+        else:
+            sys.exit("could not find the variadic base class from expr/func/Max.java")
+        if "varargs" not in _discovered:
+            sys.exit("could not find the variadic base class from expr/func/Max.java")
+    return _discovered["varargs"]
+
+
+def resolve_fq(name, jc):
+    return qualify_type(name, jc.raw)
+
+
+def find_decoder():
+    """The stream class a read method takes (1.51: Q3.c, 1.53: R3.c)."""
+    for dirpath, dirnames, files in os.walk(SRC):
+        dirnames.sort()
+        for f in sorted(files):
+            if not f.endswith(".java"):
+                continue
+            path = os.path.join(dirpath, f)
+            with open(path, errors="replace") as fh:
+                text = fh.read()
+            if "InvalidVersionException" in text and "readUnsignedShort" in text:
+                pkg = re.search(r"^package ([\w.]+);", text, re.M)
+                name = os.path.splitext(f)[0]
+                return f"{pkg.group(1)}.{name}" if pkg else name
+    sys.exit("could not find the decoder class (the one that throws InvalidVersionException)")
+
+
+def READ_NAME():
+    """Name of the method that reads a statement's fields (1.51: z0, 1.53: o0).
+
+    Obfuscated, so it is found by shape: the one method taking the decoder.
+    Every statement overrides the same interface method, so one lookup does.
+    """
+    if "read" not in _discovered:
+        decoder = find_decoder()
+        jc = load_class("com.llamalab.automate.stmt.AbstractStatement")
+        if jc is None:
+            sys.exit("no source for stmt/AbstractStatement.java")
+        found = None
+        for m in re.finditer(r"public (?:final )?void (\w+)\(([\w.$]+) \w+\) \{", jc.src):
+            if qualify_type(m.group(2), jc.raw) == decoder:
+                found = m.group(1)
+                break
+        if not found:
+            sys.exit(f"no method on AbstractStatement takes {decoder}")
+        _discovered["read"] = found
+        print(f"decoder: {decoder}, read method: {found}()", file=sys.stderr)
+    return _discovered["read"]
+
+
+def VERSION_FIELD():
+    """Field on the decoder holding the file's format version (1.51: f6067x0).
+
+    Read off the method that validates the version: it stores the value it just
+    read, then throws if it is too new.
+    """
+    if "vfield" not in _discovered:
+        decoder = find_decoder()
+        path = os.path.join(SRC, *decoder.split(".")) + ".java"
+        text = open(path, errors="replace").read()
+        m = re.search(r"readUnsignedShort\(\);\s*this\.(\w+) = ", text)
+        if not m:
+            sys.exit(f"could not find the version field on {decoder}")
+        _discovered["vfield"] = m.group(1)
+        print(f"version field: {decoder}.{m.group(1)}", file=sys.stderr)
+    return _discovered["vfield"]
+
+
+def helper_reads_one_object(cls_token, method, jc):
+    """True when `cls_token.method(stream)` consumes exactly one object.
+
+    Anything else — two reads, a primitive read, no read at all — would shift
+    every later field, so an unrecognised helper is a parse failure rather than
+    a guess.
+    """
+    fq = qualify_type(cls_token, jc.raw)
+    helper = load_class(fq)
+    if helper is None:
+        return False
+    body, args = helper.method_body(method, nargs=1)
+    if body is None or not args:
+        return False
+    var = args[0].split()[-1]
+    reads = re.findall(rf"{re.escape(var)}\.(\w+)\(", " ".join(body))
+    return reads.count("readObject") == 1 and all(
+        r == "readObject" or not r.endswith(("Int", "Byte", "Short", "Long", "UTF", "Object"))
+        for r in reads
+    )
+
 
 def build_ops(fqcn, body, cvar, jc, depth=0, valias=None, derived=None):
     if depth > 12:
@@ -305,7 +596,7 @@ def build_ops(fqcn, body, cvar, jc, depth=0, valias=None, derived=None):
 
     def vgate(expr):
         """Match version comparison expr, return (kind,N) or None."""
-        for va in list(valias) + [f"{cvar}.f6067x0"]:
+        for va in list(valias) + [f"{cvar}.{VERSION_FIELD()}"]:
             m = re.fullmatch(rf"(\d+) <= {re.escape(va)}", expr)
             if m:
                 return ("min", int(m.group(1)))
@@ -320,12 +611,12 @@ def build_ops(fqcn, body, cvar, jc, depth=0, valias=None, derived=None):
             i += 1
             continue
         # version alias
-        m = re.fullmatch(rf"int (\w+) = {cvar}\.f6067x0;", ln)
+        m = re.fullmatch(rf"int (\w+) = {cvar}\.{VERSION_FIELD()};", ln)
         if m:
             valias.add(m.group(1))
             i += 1
             continue
-        if re.fullmatch(rf"super\.z0\({cvar}\);", ln):
+        if re.fullmatch(rf"super\.{READ_NAME()}\({cvar}\);", ln):
             sops, st = spec_for(jc.extends, derived)
             has_transform |= st
             [push(dict(o)) for o in sops]
@@ -412,6 +703,8 @@ def build_ops(fqcn, body, cvar, jc, depth=0, valias=None, derived=None):
                         if bhi < 10**9:
                             op["max"] = min(op.get("max", 10**9), bhi)
                         push(op)
+                        if op.get("_local"):
+                            locals_read[op["_local"]] = len(ops) - 1
                 if had_return:
                     if ret_hi is not None and ret_hi < 10**9:
                         ceiling = ret_hi if ceiling is None else min(ceiling, ret_hi)
@@ -439,7 +732,7 @@ def build_ops(fqcn, body, cvar, jc, depth=0, valias=None, derived=None):
             i = i2
             continue
         # ternary gated reads
-        m = re.fullmatch(rf"this\.(\w+) = (\d+) <= {cvar}\.f6067x0 \? (?:\([\w.$\[\]]+\) )?{cvar}\.(readObject\(\)|\w+\(\)) : (.*);", ln)
+        m = re.fullmatch(rf"this\.(\w+) = (\d+) <= {cvar}\.{VERSION_FIELD()} \? (?:\([\w.$\[\]]+\) )?{cvar}\.(readObject\(\)|\w+\(\)) : (.*);", ln)
         if m and (m.group(3) == "readObject()" or m.group(3) in READ_OPS):
             op = {"f": m.group(1), "op": "obj" if m.group(3) == "readObject()" else READ_OPS[m.group(3)], "min": int(m.group(2))}
             push(op)
@@ -454,21 +747,23 @@ def build_ops(fqcn, body, cvar, jc, depth=0, valias=None, derived=None):
             i += 1
             continue
         # ConversionType.readObject(cVar)
-        m = re.fullmatch(rf"this\.(\w+) = com\.llamalab\.automate\.expr\.ConversionType\.readObject\({cvar}\);", ln)
+        m = re.fullmatch(rf"this\.(\w+) = (?:com\.llamalab\.automate\.expr\.)?ConversionType\.readObject\({cvar}\);", ln)
         if m:
             push({"f": m.group(1), "op": "convtype"})
             i += 1
             continue
-        m = re.fullmatch(rf"[\w.$\[\]<>]+ (\w+) = com\.llamalab\.automate\.expr\.ConversionType\.readObject\({cvar}\);", ln)
+        m = re.fullmatch(rf"[\w.$\[\]<>]+ (\w+) = (?:com\.llamalab\.automate\.expr\.)?ConversionType\.readObject\({cvar}\);", ln)
         if m:
             push({"f": None, "op": "convtype", "_local": m.group(1)})
             locals_read[m.group(1)] = len(ops) - 1
             has_transform = True
             i += 1
             continue
-        # stmt.M.b(cVar) static (icon uri helper): wire = one object
-        m = re.fullmatch(rf"this\.(\w+) = com\.llamalab\.automate\.stmt\.M\.b\({cvar}\);", ln)
-        if m:
+        # A static helper that reads for us (the icon-uri one: stmt.M in 1.51,
+        # stmt.N in 1.53). Its own body says how many bytes that costs, so it
+        # is checked rather than assumed.
+        m = re.fullmatch(rf"this\.(\w+) = ([\w.$]+)\.(\w+)\({cvar}\);", ln)
+        if m and helper_reads_one_object(m.group(2), m.group(3), jc):
             push({"f": m.group(1), "op": "obj"})
             has_transform = True
             i += 1
@@ -476,7 +771,7 @@ def build_ops(fqcn, body, cvar, jc, depth=0, valias=None, derived=None):
         # reads
         m = re.fullmatch(rf"this\.(\w+) = (?:\(([\w.$\[\]]+)\) )?{cvar}\.readObject\(\);", ln)
         if m:
-            push({"f": m.group(1), "op": "obj", "cast": m.group(2)})
+            push({"f": m.group(1), "op": "obj", "cast": qualify_type(m.group(2), jc.raw)})
             i += 1
             continue
         m = re.fullmatch(rf"this\.(\w+) = (?:\([\w.$\[\]]+\) )?{cvar}\.(\w+\(\));", ln)
@@ -486,7 +781,7 @@ def build_ops(fqcn, body, cvar, jc, depth=0, valias=None, derived=None):
             continue
         m = re.fullmatch(rf"this\.(\w+) = (?:\(([\w.$\[\]]+)\) )?{cvar}\.g\([^)]*\);", ln)
         if m:
-            push({"f": m.group(1), "op": "objarray", "cast": m.group(2)})
+            push({"f": m.group(1), "op": "objarray", "cast": qualify_type(m.group(2), jc.raw)})
             i += 1
             continue
         m = re.fullmatch(rf"this\.(\w+) = (?:\([\w.$\[\]]+\) )?{cvar}\.h\([^)]*\);", ln)
@@ -506,7 +801,7 @@ def build_ops(fqcn, body, cvar, jc, depth=0, valias=None, derived=None):
             continue
         m = re.fullmatch(rf"[\w.$\[\]<>]+ (\w+) = (?:\(([\w.$\[\]]+)\) )?{cvar}\.readObject\(\);", ln)
         if m:
-            push({"f": None, "op": "obj", "cast": m.group(2), "_local": m.group(1)})
+            push({"f": None, "op": "obj", "cast": qualify_type(m.group(2), jc.raw), "_local": m.group(1)})
             locals_read[m.group(1)] = len(ops) - 1
             has_transform = True
             i += 1
@@ -514,7 +809,30 @@ def build_ops(fqcn, body, cvar, jc, depth=0, valias=None, derived=None):
         # bare (pre-declared) local read: `foo = (Cast) cVar.readObject();`
         m = re.fullmatch(rf"(\w+) = (?:\(([\w.$\[\]]+)\) )?{cvar}\.readObject\(\);", ln)
         if m and m.group(1) != "this":
-            push({"f": None, "op": "obj", "cast": m.group(2), "_local": m.group(1)})
+            push({"f": None, "op": "obj", "cast": qualify_type(m.group(2), jc.raw), "_local": m.group(1)})
+            locals_read[m.group(1)] = len(ops) - 1
+            has_transform = True
+            i += 1
+            continue
+        # a local built from a read nested in a call chain, e.g.
+        # `build = C1827a.h.a((char) cVar.readShort()).build();` — the legacy
+        # half of a gated pair. Only when the line reads exactly once.
+        m = re.fullmatch(rf"(\w+) = .*{cvar}\.(\w+)\(\).*;", ln)
+        if (
+            m
+            and m.group(1) != "this"
+            and ln.count(f"{cvar}.") == 1
+            and f"{m.group(2)}()" in READ_OPS
+        ):
+            push({"f": None, "op": READ_OPS[f"{m.group(2)}()"], "_local": m.group(1)})
+            locals_read[m.group(1)] = len(ops) - 1
+            has_transform = True
+            i += 1
+            continue
+        # the same for a primitive: `i8 = cVar.readInt();`
+        m = re.fullmatch(rf"(\w+) = (?:\([\w.$\[\]]+\) )?{cvar}\.(\w+\(\));", ln)
+        if m and m.group(1) != "this" and m.group(2) in READ_OPS:
+            push({"f": None, "op": READ_OPS[m.group(2)], "_local": m.group(1)})
             locals_read[m.group(1)] = len(ops) - 1
             has_transform = True
             i += 1
@@ -531,13 +849,17 @@ def build_ops(fqcn, body, cvar, jc, depth=0, valias=None, derived=None):
             i += 1
             continue
         raise ParseFail(ln)
-    # Reads whose value the app discards (or keeps only in a local) still occupy bytes
-    # on the wire. Give them synthetic names so a read/write round-trip preserves them.
-    for n, op in enumerate(ops):
-        if op.get("f") is None:
-            op["f"] = f"_anon{n}"
-    for op in ops:
-        op.pop("_local", None)
+    # Reads whose value the app discards (or keeps only in a local) still occupy
+    # bytes on the wire. Give them synthetic names so a round-trip preserves
+    # them — but only once the whole method is parsed. Naming inside a branch
+    # runs before the `this.field = local;` that would have named the slot
+    # properly, and restarts the numbering, so two slots end up called _anon0.
+    if depth == 0:
+        for n, op in enumerate(ops):
+            if op.get("f") is None:
+                op["f"] = f"_anon{n}"
+        for op in ops:
+            op.pop("_local", None)
     return ops, has_transform
 
 def collect_block(lines, i):
@@ -568,6 +890,7 @@ IGNORABLE = [
     re.compile(r"^\} else if \(.*\) \{$"),
     re.compile(r"^\} else \{$"),
     re.compile(r"^[\w.$\[\]<>]+ \w+ = (?!.*read)"),
+    re.compile(r"^\w+ = (?!.*read)"),  # pre-declared local given a default
     re.compile(r"^java\.util\.regex\.Pattern pattern"),
     re.compile(r"^return;$"),
     re.compile(r"^\}$"),
@@ -603,7 +926,7 @@ def spec_for(fqcn, derived=None):
         e = ParseFail(f"no source for {fqcn}")
         SPEC_CACHE[key] = e
         raise e
-    body, args = jc.method_body("z0", nargs=1)
+    body, args = jc.method_body(READ_NAME(), nargs=1)
     if body is None:
         if jc.extends:
             try:
@@ -613,13 +936,13 @@ def spec_for(fqcn, derived=None):
             except ParseFail as e:
                 SPEC_CACHE[key] = e
                 raise
-        e = ParseFail(f"no z0 anywhere for {fqcn}")
+        e = ParseFail(f"no {READ_NAME()}() anywhere for {fqcn}")
         SPEC_CACHE[key] = e
         raise e
     cvar = args[0].split()[-1]
     # a0-variadic z0 = b(cVar) / c(cVar)
     joined = " ".join(l for l in body if l)
-    if "K3.a0" in extends_chain(fqcn):
+    if VARARGS_BASE() in extends_chain(fqcn):
         if re.fullmatch(rf"(?:this\.)?b\({cvar}\);", joined):
             r = ([{"f": "args", "op": "varargs", "legacy2": 47}], False)
             SPEC_CACHE[key] = r
@@ -696,27 +1019,52 @@ MANUAL_SPECS = {
         {"f": "varInteracted", "op": "obj", "min": 110},
     ],
     "com.llamalab.automate.stmt.NotificationPosted": [
-        {"op": "super", "cls": "com.llamalab.automate.stmt.Decision"},
+        # jadx cannot decompile this method: without --show-bad-code it emits a
+        # stub, and with it the modern branch comes back with empty if bodies.
+        # So the layout is written out here, from what 1.51 extracted plus the
+        # readable half of the 1.53 dump. super is IntermittentDecision, not
+        # Decision: the class extends it and the method starts with super.o0,
+        # so continuity is on the wire.
+        {"op": "super", "cls": "com.llamalab.automate.stmt.IntermittentDecision"},
         {"f": "packageName", "op": "obj"},
         {"f": "channelId", "op": "obj", "min": 106},
         {"f": "title", "op": "obj"},
         {"f": "visibility", "op": "obj", "min": 87},
-        {"f": "flagsExclude", "op": "obj"},
-        {"f": "picturePath", "op": "obj", "min": 97},
-        {"f": "index", "op": "obj", "min": 97},
-        {"f": "varPackageName", "op": "obj"},
+        # Up to v102 the tail is read inside the legacy branch...
+        {"f": "flagsExclude", "op": "obj", "max": 102},
+        {"f": "picturePath", "op": "obj", "min": 97, "max": 102},
+        {"f": "index", "op": "obj", "min": 97, "max": 102},
+        {"f": "varPackageName", "op": "obj", "max": 102},
+        {"f": "varChannelId", "op": "obj", "min": 106, "max": 102},
+        {"f": "varTitle", "op": "obj", "max": 102},
+        {"f": "varMessage", "op": "obj", "max": 102},
+        {"f": "varTicker", "op": "obj", "max": 102},
+        {"f": "varAdditional", "op": "obj", "min": 45, "max": 102},
+        {"f": "varPersonUris", "op": "obj", "min": 45, "max": 102},
+        {"f": "varCategory", "op": "obj", "min": 35, "max": 102},
+        {"f": "varWhen", "op": "obj", "max": 102},
+        {"f": "varExtras", "op": "obj", "min": 94, "max": 102},
+        {"f": "varActions", "op": "obj", "min": 50, "max": 102},
+        {"f": "varKey", "op": "obj", "max": 102},
+        {"f": "varRemoveReason", "op": "obj", "min": 81, "max": 102},
+        # ...and from v103 it is read again after it. Both sets carry a gate:
+        # leaving the second ungated makes an old file read every field twice.
+        {"f": "flagsExclude", "op": "obj", "min": 103},
+        {"f": "picturePath", "op": "obj", "min": 103},
+        {"f": "index", "op": "obj", "min": 103},
+        {"f": "varPackageName", "op": "obj", "min": 103},
         {"f": "varChannelId", "op": "obj", "min": 106},
-        {"f": "varTitle", "op": "obj"},
-        {"f": "varMessage", "op": "obj"},
-        {"f": "varTicker", "op": "obj"},
-        {"f": "varAdditional", "op": "obj", "min": 45},
-        {"f": "varPersonUris", "op": "obj", "min": 45},
-        {"f": "varCategory", "op": "obj", "min": 35},
-        {"f": "varWhen", "op": "obj"},
-        {"f": "varExtras", "op": "obj", "min": 94},
-        {"f": "varActions", "op": "obj", "min": 50},
-        {"f": "varKey", "op": "obj"},
-        {"f": "varRemoveReason", "op": "obj", "min": 81},
+        {"f": "varTitle", "op": "obj", "min": 103},
+        {"f": "varMessage", "op": "obj", "min": 103},
+        {"f": "varTicker", "op": "obj", "min": 103},
+        {"f": "varAdditional", "op": "obj", "min": 103},
+        {"f": "varPersonUris", "op": "obj", "min": 103},
+        {"f": "varCategory", "op": "obj", "min": 103},
+        {"f": "varWhen", "op": "obj", "min": 103},
+        {"f": "varExtras", "op": "obj", "min": 103},
+        {"f": "varActions", "op": "obj", "min": 103},
+        {"f": "varKey", "op": "obj", "min": 103},
+        {"f": "varRemoveReason", "op": "obj", "min": 103},
     ],
     "com.llamalab.automate.stmt.VariablesGive": [
         {"op": "super", "cls": "com.llamalab.automate.stmt.Action"},
@@ -797,12 +1145,32 @@ FORCE_MANUAL = {
     "com.llamalab.automate.stmt.N",
     "K3.F",
 }
-BUILTIN = {
-    "I3.a": "array", "I3.e": "dict", "I3.b": "bigint",
-    "p098m3.b": "samples_u8", "p098m3.d": "samples_f32",
-    "K3.V": "interp_string", "K3.E": "list_expr",
-    "K3.C1034b": "bigint_literal", "K3.C1035c": "bigint_literal", "K3.r": "bigint_literal",
+
+
+def rebind_unstable():
+    """Point the obfuscated entries above at this APK's names for those ids."""
+    for tid, was in UNSTABLE.items():
+        now = registry.get(tid, {}).get("cls")
+        if not now or now == was:
+            continue
+        if was in MANUAL_SPECS:
+            MANUAL_SPECS[now] = MANUAL_SPECS.pop(was)
+        if was in FORCE_MANUAL:
+            FORCE_MANUAL.discard(was)
+            FORCE_MANUAL.add(now)
+        print(f"rebound type {tid}: {was} -> {now}", file=sys.stderr)
+
+
+rebind_unstable()
+# Keyed by wire type id, not by class name: the names are obfuscated and move
+# between releases, the ids are what the file format stores and cannot.
+BUILTIN_BY_ID = {
+    28: "array", 29: "dict", 40: "bigint",
+    38: "samples_u8", 39: "samples_f32",
+    105: "interp_string", 132: "list_expr",
+    107: "bigint_literal", 108: "bigint_literal", 109: "bigint_literal",
 }
+BUILTIN = {registry[i]["cls"]: b for i, b in BUILTIN_BY_ID.items() if i in registry}
 
 # try DictionaryPut with the improved parser first
 MANUAL_TRY_AUTO = ["com.llamalab.automate.stmt.DictionaryPut"]
@@ -875,6 +1243,91 @@ def expand_manual(spec):
             out.append(dict(op))
     return out
 
+# Cast names come from the app's own type names, which are obfuscated and move
+# with every release (the expression interface was InterfaceC1504s0 in 1.51 and
+# InterfaceC1700x0 in 1.53). The codec only ever asks which of four kinds a
+# field is, so record the kind and let the names change.
+STABLE_CASTS = {}
+
+
+def stable_casts():
+    if STABLE_CASTS:
+        return STABLE_CASTS
+    var = registry.get(102, {}).get("cls")
+    delay = load_class("com.llamalab.automate.stmt.Delay")
+    expr = qualify_type(delay.fields.get("duration"), delay.raw) if delay else None
+    if not var or not expr:
+        sys.exit("could not identify the variable and expression types")
+    STABLE_CASTS.update({
+        STMT_REF(): "statement",
+        expr: "expression",
+        var: "variable",
+        var + "[]": "variable[]",
+    })
+    print(f"casts: {var}=variable, {expr}=expression, {STMT_REF()}=statement", file=sys.stderr)
+    return STABLE_CASTS
+
+
+def rename_casts(rec):
+    for op in rec.get("ops", []):
+        if op.get("cast") in stable_casts():
+            op["cast"] = stable_casts()[op["cast"]]
+
+
+# jadx prefixes an obfuscated field with a number of its own making, and that
+# number changes with every decompile: the variable node's name field was
+# f4289X in 1.51 and f4658X in 1.53, for the same Java field `X`. Strip the
+# prefix and the names stop moving. What is left is the app's own obfuscated
+# name, which is stable within a release and usually across several.
+JADX_PREFIX = re.compile(r"^f\d+(?=[A-Za-z_])")
+
+
+def strip_jadx_prefixes(rec):
+    ops = rec.get("ops")
+    if not ops:
+        return
+    renamed = {}
+    for op in ops:
+        f = op.get("f")
+        if not f or not JADX_PREFIX.match(f):
+            continue
+        short = JADX_PREFIX.sub("", f)
+        # A gated pair refers to one Java field under one name, so map, do not
+        # rename twice. A genuine clash means two fields would merge into one
+        # slot, which would silently drop a value.
+        if renamed.get(short, f) != f:
+            sys.exit(f"type {rec['id']}: {f} and {renamed[short]} both shorten to {short}")
+        renamed[short] = f
+        op["f"] = short
+
+
+# Statement id, grid x and grid y are the first three fields of every
+# statement. Their Java names are obfuscated and change with each release
+# (f15575X in 1.51, f16218X in 1.53), so they are renamed to something stable
+# that the codec, the model and the guide can rely on. The wire layout is
+# positional, so nothing in any file depends on the name.
+POSITION_FIELDS = ("_id", "_x", "_y")
+POSITION_SHAPE = ("svar64", "svar32", "svar32")
+
+
+def stabilise_positions(rec):
+    ops = rec.get("ops")
+    if not ops or len(ops) < 3:
+        return
+    head = ops[:3]
+    if any(o.get("min") or o.get("max") for o in head):
+        return
+    if tuple(o.get("op") for o in head) != POSITION_SHAPE:
+        return
+    was = [o["f"] for o in head]
+    for op, name in zip(head, POSITION_FIELDS):
+        op["f"] = name
+    # The same obfuscated names appear on inherited copies further down.
+    for op in ops[3:]:
+        if op.get("f") in was:
+            op["f"] = POSITION_FIELDS[was.index(op["f"])]
+
+
 for tid in sorted(registry):
     ent = registry[tid]
     cls = ent["cls"]
@@ -906,6 +1359,9 @@ for tid in sorted(registry):
                 else:
                     rec["kind"] = "manual"
                     manual_left.append((tid, cls, "unparsed"))
+    stabilise_positions(rec)
+    strip_jadx_prefixes(rec)
+    rename_casts(rec)
     schema[str(tid)] = rec
 
 print(f"total: {len(schema)}, unresolved: {len(manual_left)}")
@@ -958,18 +1414,18 @@ for tid in sorted(registry):
     h = annotation_up(cls, "h")   # summary
     f_ = annotation_up(cls, "f")  # doc
     b_ = annotation_up(cls, "b")  # block layout
-    if a and a.isdigit():
-        g = res_integer(int(a))
+    if a:
+        g = res_value(a, "integer")
         if g:
             rec["icon"] = g
-    if i_ and i_.isdigit():
-        rec["title"] = res_string(int(i_))
-    if h and h.isdigit():
-        rec["summary"] = res_string(int(h))
+    if i_:
+        rec["title"] = res_value(i_, "string")
+    if h:
+        rec["summary"] = res_value(h, "string")
     if f_:
         rec["doc"] = f_.strip('"')
-    if b_ and b_.isdigit():
-        rec["layout"] = res_name(int(b_))
+    if b_:
+        rec["layout"] = res_value(b_, "name")
     # ports: statement-ref fields from schema ops
     srec = schema.get(str(tid), {})
     ports = []
@@ -979,9 +1435,9 @@ for tid in sorted(registry):
         if not fld:
             continue
         cast = op.get("cast") or ""
-        if cast == "com.llamalab.automate.InterfaceC1482k2" or fld in ("onComplete", "onPositive", "onNegative"):
+        if cast == STMT_REF() or fld in ("onComplete", "onPositive", "onNegative"):
             vid = conns.get(fld)
-            vname = res_name(vid) if vid else None
+            vname = res_value(vid, "name") if vid else None
             ports.append({"field": fld, "conn": vname})
     rec["ports"] = ports
     # editable fields with kinds
@@ -994,7 +1450,7 @@ for tid in sorted(registry):
         seen.add(fld)
         if any(p["field"] == fld for p in ports):
             continue
-        if fld in ("f15575X", "f15576Y", "f15577Z"):  # id, x, y
+        if fld in POSITION_FIELDS:  # id, x, y
             continue
         entry = {"name": fld, "op": op.get("op")}
         cast = op.get("cast")

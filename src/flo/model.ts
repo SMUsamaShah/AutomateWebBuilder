@@ -62,9 +62,9 @@ export interface FlowModel {
 }
 
 /** Field names holding the statement id / cell coordinates on every block. */
-const F_ID = 'f15575X';
-const F_X = 'f15576Y';
-const F_Y = 'f15577Z';
+const F_ID = '_id';
+const F_X = '_x';
+const F_Y = '_y';
 
 function isObject(v: unknown): v is FloObject {
   return typeof v === 'object' && v !== null && typeof (v as FloObject)._type === 'number';
@@ -79,7 +79,7 @@ export function portOps(typeId: number): WireOp[] {
   const rec = schema[String(typeId)];
   if (!rec?.ops) return [];
   return rec.ops.filter(
-    (op) => op.op === 'obj' && op.cast === 'com.llamalab.automate.InterfaceC1482k2',
+    (op) => op.op === 'obj' && op.cast === 'statement',
   );
 }
 

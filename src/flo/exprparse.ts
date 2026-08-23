@@ -63,21 +63,27 @@ for (const [tid, rule] of Object.entries(rules)) {
   else if (rule.kind === 'const' && rule.text) CONST_BY_TEXT.set(rule.text, id);
 }
 
-/** Node types looked up by their (obfuscated) class name in the APK. */
+/**
+ * Node types, by wire type id.
+ *
+ * Not by class name: those are obfuscated and the decompiler renames them
+ * every release (the string node was K3.W in 1.51 and L3.W in 1.53). The id
+ * is what the file stores, so it cannot move.
+ */
 const T = {
-  variable: byClass.get('I3.l')!,
-  string: byClass.get('K3.W')!,
-  interp: byClass.get('K3.V')!,
-  nul: byClass.get('K3.I')!,
-  decimal: byClass.get('K3.J')!,
-  hex: byClass.get('K3.C1050s')!,
-  binary: byClass.get('K3.C1036d')!,
-  bigDecimal: byClass.get('K3.C1034b')!,
-  bigHex: byClass.get('K3.r')!,
-  bigBinary: byClass.get('K3.C1035c')!,
-  group: byClass.get('K3.C1049q')!,
-  list: byClass.get('K3.E')!,
-  map: byClass.get('K3.F')!,
+  variable: 102,
+  string: 106,
+  interp: 105,
+  nul: 103,
+  decimal: 104,
+  hex: 101,
+  binary: 100,
+  bigDecimal: 107,
+  bigHex: 109,
+  bigBinary: 108,
+  group: 125,
+  list: 132,
+  map: 133,
   index: BINARY_BY_OP.get('[')!,
   ternary: Number(
     Object.entries(rules).find(([, r]) => r.kind === 'ternary')?.[0] ?? 0,
@@ -356,7 +362,7 @@ class Parser {
         this.advance();
         const idx = this.expr(NO_LIMIT);
         this.expect(']');
-        left = { _type: T.index, f4653X: left, f4654Y: idx };
+        left = { _type: T.index, X: left, Y: idx };
         continue;
       }
       if (op === '?') {
@@ -364,7 +370,7 @@ class Parser {
         const yes = this.expr(NO_LIMIT);
         this.expect(':');
         const no = this.expr(NO_LIMIT);
-        left = { _type: T.ternary, f4643X: left, f4644Y: yes, f4645Z: no };
+        left = { _type: T.ternary, X: left, Y: yes, Z: no };
         continue;
       }
 
@@ -373,7 +379,7 @@ class Parser {
       this.advance();
       // Left-associative: the right operand stops at an operator of equal power.
       const right = this.expr(bp);
-      left = { _type: tid, f4653X: left, f4654Y: right };
+      left = { _type: tid, X: left, Y: right };
     }
     return left;
   }
@@ -381,7 +387,7 @@ class Parser {
   /** A function call on an already-parsed callee, which must be a bare name. */
   private call(callee: FloValue): FloObject {
     const name = (callee as FloObject | null)?._type === T.variable
-      ? String((callee as FloObject).f4289X)
+      ? String((callee as FloObject).X)
       : null;
     if (name === null) {
       throw new ExpressionError('Only a function name can be called', this.offset + this.tok.start);
@@ -424,7 +430,7 @@ class Parser {
       const konst = CONST_BY_TEXT.get(t.text);
       if (konst !== undefined) return { _type: konst };
       // A name followed by `(` becomes a call in the Pratt loop.
-      return { _type: T.variable, f4289X: t.text };
+      return { _type: T.variable, X: t.text };
     }
 
     // prefix operators
@@ -433,14 +439,14 @@ class Parser {
         this.advance();
         const inner = this.expr(NO_LIMIT);
         this.expect(')');
-        return { _type: T.group, f4650X: inner };
+        return { _type: T.group, X: inner };
       }
       if (t.text === '[') return this.listLiteral();
       if (t.text === '{') return this.mapLiteral();
       const tid = PREFIX_BY_OP.get(t.text);
       if (tid !== undefined) {
         this.advance();
-        return { _type: tid, f4650X: this.expr(PREFIX_OPERAND_BP) };
+        return { _type: tid, X: this.expr(PREFIX_OPERAND_BP) };
       }
     }
 
@@ -508,7 +514,7 @@ function buildCall(tid: number, name: string, args: FloValue[], at: number): Flo
   }
 
   // De-duplicated: a few generated entries name the same field twice
-  // (`urlDecode` has `f4645Z` in two slots), and assigning both would write the
+  // (`urlDecode` has `Z` in two slots), and assigning both would write the
   // argument and then immediately overwrite it with the missing one's null.
   const slots = [...new Set(ops.filter((o) => o.op === 'obj').map((o) => o.f))];
   if (args.length > slots.length) {
@@ -537,7 +543,7 @@ function numberNode(text: string, at: number): FloObject {
 
   const value = hex || bin ? Number(BigInt(body)) : Number(body);
   if (!Number.isFinite(value)) throw new ExpressionError(`Invalid number ${text}`, at);
-  return { _type: hex ? T.hex : bin ? T.binary : T.decimal, f4637X: value };
+  return { _type: hex ? T.hex : bin ? T.binary : T.decimal, X: value };
 }
 
 /** Big integers are stored as sign * word count, then big-endian 32-bit words. */
@@ -559,7 +565,7 @@ function stringNode(tok: Token, at: number): FloObject {
 
   if (exprSources.length === 0) {
     const text = parts.map((p) => ('text' in p ? p.text : '')).join('');
-    return { _type: T.string, f4649X: text };
+    return { _type: T.string, X: text };
   }
 
   // Interpolated: N+1 literal chunks around N embedded expressions.

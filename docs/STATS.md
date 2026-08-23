@@ -10,11 +10,11 @@ it instead of quoting numbers that go stale. Regenerate with `npm run docs:stats
 
 |  | Count |
 | --- | ---: |
-| Format version written for new flows, and the newest readable | v112 |
-| Object types in the wire schema (blocks, expressions, values) | 609 |
-| Block types (statements) | 410 |
-| Serialized fields across all types | 3,971 |
-| …of those, gated to a range of format versions | 486 |
+| Format version written for new flows, and the newest readable | v114 |
+| Object types in the wire schema (blocks, expressions, values) | 619 |
+| Block types (statements) | 420 |
+| Serialized fields across all types | 4,057 |
+| …of those, gated to a range of format versions | 497 |
 
 A version-gated field is skipped when saving a flow older than its gate, which
 is why adding a modern block to an old flow can silently drop arguments.
@@ -28,8 +28,8 @@ field of every block type.
 
 | Kind | Fields |
 | --- | ---: |
-| `expression` | 1,244 |
-| `variable` | 486 |
+| `expression` | 1,280 |
+| `variable` | 491 |
 | `integer` | 116 |
 | `flag` | 6 |
 | `text` | 3 |
@@ -39,7 +39,7 @@ field of every block type.
 | `bigint` | 1 |
 | `array` | 1 |
 
-1,864 editable fields in total. Anything other than
+1,905 editable fields in total. Anything other than
 `expression` needs a specific node type, and ports are excluded here entirely —
 they are connections, not arguments, so use `connect()`.
 
@@ -48,18 +48,18 @@ they are connections, not arguments, so use `connect()`.
 | Category | Blocks |
 | --- | ---: |
 | Connectivity | 70 |
-| Camera & sound | 56 |
-| Apps | 51 |
-| Interface | 38 |
+| Camera & sound | 58 |
+| Apps | 52 |
+| Interface | 43 |
 | File & storage | 31 |
 | Content | 29 |
 | Battery & power | 25 |
 | Sensor | 14 |
 | Telephony | 14 |
 | Messaging | 12 |
+| Other | 12 |
 | Flow | 12 |
 | Date & time | 11 |
-| Other | 10 |
 | Concurrency | 10 |
 | Location | 10 |
 | Settings | 9 |
@@ -79,9 +79,9 @@ Two independent sources, described in [INTERNALS.md](INTERNALS.md#the-linter).
 
 |  | Count |
 | --- | ---: |
-| Block classes with a required-argument check in the app | 108 |
-| Required-argument candidates found in the app’s code | 140 |
-| Fields with enough corpus samples to say anything | 1,039 |
-| …set in ≥95% of real blocks, so treated as expected | 248 |
-| Flows behind those counts | 798 |
+| Block classes with a required-argument check in the app | 119 |
+| Required-argument candidates found in the app’s code | 154 |
+| Fields with enough corpus samples to say anything | 944 |
+| …set in ≥95% of real blocks, so treated as expected | 237 |
+| Flows behind those counts | 385 |
 | Minimum samples before a field is considered at all | 20 |

@@ -120,12 +120,12 @@ flows created from scratch.
 
 A newer release may add fields to existing blocks, and a reader that does not
 know about them would desynchronise mid-stream and silently misread the rest.
-The app refuses such a file outright (`Q3.c.n` throws `InvalidVersionException`).
+The app refuses such a file outright, throwing `InvalidVersionException`.
 
 This codec does not, because the version number over-states the problem. A
 release changes a few block types; a file that uses none of them holds nothing
 new, and refusing it on the number alone locks people out of files this code
-reads correctly. Version 112 is the rule set, not a ceiling.
+reads correctly. `CURRENT_VERSION` is the rule set, not a ceiling.
 
 So `parseFlo` reads the file and then re-encodes it. Identical bytes mean every
 field was accounted for — an unknown field would have left bytes unread and
@@ -141,9 +141,9 @@ regenerate the schema when you have the newer APK.
 
 | Output | Generator | Source |
 | --- | --- | --- |
-| `src/data/schema.json` | `tools/generate_schema.py` | each type's `z0`/`S` read and write methods, including version gates |
-| `src/data/catalog.json` | `tools/generate_schema.py` | `@E3.*` annotations, `strings.xml`, `integers.xml`, `layout/block_*.xml` |
-| `src/data/exprtable.json` | `tools/generate_exprtable.py` | each expression node's `w(flags)` to-source method |
+| `src/data/schema.json` | `tools/generate_schema.py` | each type's read method, including version gates |
+| `src/data/catalog.json` | `tools/generate_schema.py` | the block annotations, `strings.xml`, `integers.xml`, `layout/block_*.xml` |
+| `src/data/exprtable.json` | `tools/generate_exprtable.py` | each expression node's to-source method |
 | `src/data/required.json` | `tools/generate_required.py` | `Required…Exception` guards in the app's runtime code |
 | `src/data/conventions.json` | `tools/mine-conventions.ts` | a corpus of real flows |
 | `docs/BLOCKS.md` | `npm run blocks -- --write-index` | the generated catalog |
@@ -156,6 +156,14 @@ app's serialization code actually uses, and fail loudly rather than guessing.
 Decompiler quirks already handled: `this` aliased to a local, virtual dispatch
 through hook methods overridden by subclasses, and reads whose values are
 discarded but still occupy bytes.
+
+**Nothing is matched by an obfuscated name.** Those move between releases —
+1.51's `Q3.g` registry became `R3.g`, `K3` became `L3`, the read method `z0`
+became `o0`, the `@E3` annotations became `@F3`. Every one of them is found by
+what it *is*: the registry by the classes it lists, the decoder by the exception
+it throws, the read method by the argument it takes, everything else by the wire
+type id, which the file format fixes. Add a lookup by name and it will break on
+the next release.
 
 ### The manual-spec trap
 

@@ -30,7 +30,7 @@ function variableNodes(statements: FloValue[]): Map<string, Set<object>> {
     seen.add(v);
     const o = v as FloObject;
     if (o._type === VARIABLE_TYPE) {
-      const name = String(o.f4289X ?? '');
+      const name = String(o.X ?? '');
       if (!byName.has(name)) byName.set(name, new Set());
       byName.get(name)!.add(o);
     }
@@ -66,7 +66,7 @@ describe('variable identity', () => {
     // And the merge survives: the name is still readable afterwards.
     const reloaded = toModel(bytes);
     const back = reloaded.blocks.find((b) => b.typeId === 1012)!;
-    expect((back.raw.variable as FloObject).f4289X).toBe('host');
+    expect((back.raw.variable as FloObject).X).toBe('host');
   });
 
   it('keeps different names apart', () => {

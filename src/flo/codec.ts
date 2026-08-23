@@ -47,17 +47,17 @@ const VARLEN_UTF_SINCE = 35;
  * Regenerating `schema.json` from a newer APK is what raises this: the highest
  * version gate in the schema is the version that build understands.
  */
-export const CURRENT_VERSION = 112;
-/** `I3.l`, a reference to a flow variable. See `Encoder.canonicalVariable`. */
+export const CURRENT_VERSION = 114;
+/** Wire type 102, a reference to a flow variable. See `Encoder.canonicalVariable`. */
 export const VARIABLE_TYPE = 102;
 /** Type ids at or above this are statements; below are values and expressions. */
 const FIRST_STATEMENT_TYPE = 1000;
 /** Grid coordinates are signed and real flows range widely, but not this widely. */
 const MAX_CELL = 1_000_000;
 /** Statement id, grid x, grid y — the first three fields of every block. */
-const F_ID = 'f15575X';
-const F_X = 'f15576Y';
-const F_Y = 'f15577Z';
+const F_ID = '_id';
+const F_X = '_x';
+const F_Y = '_y';
 
 export class FloFormatError extends Error {}
 
@@ -452,7 +452,7 @@ class Encoder {
    */
   private canonicalVariable(v: FloObject): FloObject {
     if (v._type !== VARIABLE_TYPE) return v;
-    const name = String(v.f4289X ?? '');
+    const name = String(v.X ?? '');
     const first = this.variables.get(name);
     if (first) return first;
     this.variables.set(name, v);

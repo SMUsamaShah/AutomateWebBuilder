@@ -52,20 +52,38 @@ def class_path(srcdir, fqcn):
 PATTERNS = [
     # Ternary: two chained appends, `cond ? a : b`. Must precede the binary
     # pattern, whose regex also matches the first of the two calls.
-    ("ternary", re.compile(r'\.l\(this\.f\d+X, \w+, sb, " \? "\).*?\.l\(this\.f\d+Y, \w+, sb, " : "\)', re.S)),
+    ("ternary", re.compile(r'\.\w+\(this\.f\d+X, \w+, sb, " \? "\).*?\.\w+\(this\.f\d+Y, \w+, sb, " : "\)', re.S)),
     # Binary infix: C6.h.l(a, i8, sb, " OP "); ... e(b, ...)
-    ("binary", re.compile(r'\.l\(this\.f\d+X, \w+, sb, "([^"]+)"\)')),
+    ("binary", re.compile(r'\.\w+\(this\.f\d+X, \w+, sb, "([^"]+)"\)')),
     # Parenthesised group: "(" + x.w(i8) + ")"
-    ("group", re.compile(r'return "\(" \+ this\.f\d+X\.w\(\w+\) \+ "\)"')),
+    ("group", re.compile(r'return "\(" \+ this\.f\d+X\.\w+\(\w+\) \+ "\)"')),
     # Prefix unary: "OP" + operand
     ("prefix", re.compile(r'return "([^"]{1,3})" \+ ')),
     # Prefix unary built through a seeded StringBuilder: new StringBuilder("OP")
-    ("prefix", re.compile(r'new java\.lang\.StringBuilder\("([^"]{1,3})"\)')),
+    ("prefix", re.compile(r'new (?:java\.lang\.)?StringBuilder\("([^"]{1,3})"\)')),
     # Function-style: I3.h.L(i8, l(), ...) — name comes from NAME constant
-    ("func", re.compile(r"I3\.h\.L\(\w+, l\(\)")),
+    ("func", re.compile(r"\bh\.L\(\w+, l\(\)")),
     # Named function with literal name
-    ("func_literal", re.compile(r'I3\.h\.L\(\w+, "([^"]+)"')),
+    ("func_literal", re.compile(r'\bh\.L\(\w+, "([^"]+)"')),
 ]
+
+
+RENDER = {}
+
+
+def find_render_method(srcdir, schema):
+    """The method an expression node renders itself with (1.51: w, 1.53: x)."""
+    if "name" in RENDER:
+        return RENDER["name"]
+    # The string literal node has to have one, and it has to return String.
+    path = class_path(srcdir, schema["106"]["cls"])
+    src = open(path).read() if path else ""
+    m = re.search(r"public (?:final )?String (\w+)\(int \w+\)", src)
+    if not m:
+        sys.exit("could not find the render method on the string-literal node")
+    RENDER["name"] = m.group(1)
+    print(f"render method: {m.group(1)}()", file=sys.stderr)
+    return RENDER["name"]
 
 
 def classify(src, fqcn):
@@ -75,7 +93,7 @@ def classify(src, fqcn):
     if name_m:
         return {"kind": "func", "name": name_m.group(1)}
 
-    w = method_source(src, "w")
+    w = method_source(src, RENDER["name"])
     if w is None:
         return None
 
@@ -106,23 +124,23 @@ def classify(src, fqcn):
 
 
 # Nodes whose rendering is intrinsic rather than derived from `w()`.
-INTRINSIC = {
-    "I3.l": {"kind": "var"},                 # variable reference
-    "K3.W": {"kind": "string"},              # string literal
-    "K3.J": {"kind": "number"},              # decimal literal
-    "K3.C1036d": {"kind": "number"},         # binary literal
-    "K3.C1050s": {"kind": "number"},         # hex literal
-    "K3.I": {"kind": "null"},                # null
-    "K3.C1051t": {"kind": "const", "text": "Infinity"},
-    "K3.C": {"kind": "const", "text": "NaN"},
-    "K3.H": {"kind": "const", "text": "Now"},
-    "K3.L": {"kind": "const", "text": "Pi"},
-    "K3.V": {"kind": "interp"},              # "text{expr}" interpolation
-    "K3.E": {"kind": "list"},                # [a, b, c]
-    "K3.F": {"kind": "map"},                 # {k: v}
-    "K3.C1034b": {"kind": "bigint"},
-    "K3.C1035c": {"kind": "bigint"},
-    "K3.r": {"kind": "bigint"},
+INTRINSIC_BY_ID = {
+    102: {"kind": "var"},                 # variable reference
+    106: {"kind": "string"},              # string literal
+    104: {"kind": "number"},              # decimal literal
+    100: {"kind": "number"},              # binary literal
+    101: {"kind": "number"},              # hex literal
+    103: {"kind": "null"},                # null
+    200: {"kind": "const", "text": "Infinity"},
+    201: {"kind": "const", "text": "NaN"},
+    202: {"kind": "const", "text": "Now"},
+    203: {"kind": "const", "text": "Pi"},
+    105: {"kind": "interp"},              # "text{expr}" interpolation
+    132: {"kind": "list"},                # [a, b, c]
+    133: {"kind": "map"},                 # {k: v}
+    107: {"kind": "bigint"},
+    108: {"kind": "bigint"},
+    109: {"kind": "bigint"},
 }
 
 
@@ -133,6 +151,7 @@ def main():
         return 1
 
     schema = load_schema()
+    find_render_method(srcdir, schema)
     table = {}
     unresolved = []
 
@@ -140,8 +159,8 @@ def main():
         if int(tid) >= 1000:
             continue  # statements, not expressions
         cls = rec["cls"]
-        if cls in INTRINSIC:
-            table[tid] = dict(INTRINSIC[cls])
+        if int(tid) in INTRINSIC_BY_ID:
+            table[tid] = dict(INTRINSIC_BY_ID[int(tid)])
             continue
         path = class_path(srcdir, cls)
         if not path:

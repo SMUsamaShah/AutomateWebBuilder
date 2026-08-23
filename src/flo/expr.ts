@@ -11,8 +11,29 @@
  */
 
 import exprTableJson from '../data/exprtable.json';
+import schemaJson from '../data/schema.json';
 import { CONVERSION_TYPES } from './exprparse';
 import type { FloObject, FloValue } from './types';
+
+
+/**
+ * Argument slots of a fixed-arity function, in wire order.
+ *
+ * De-duplicated: a version-gated pair names one field twice (`urlDecode` has
+ * `Z` in two slots), and rendering both would print the argument twice.
+ */
+const SLOTS = new Map<number, string[]>();
+function argSlots(typeId: number): string[] {
+  let slots = SLOTS.get(typeId);
+  if (!slots) {
+    const ops = (schemaJson as Record<string, { ops?: Array<{ f: string; op: string }> }>)[
+      String(typeId)
+    ]?.ops;
+    slots = [...new Set((ops ?? []).filter((o) => o.op === 'obj').map((o) => o.f))];
+    SLOTS.set(typeId, slots);
+  }
+  return slots;
+}
 
 interface ExprRule {
   kind: string;
@@ -125,13 +146,13 @@ function renderNode(v: FloValue, depth: number): Rendered {
 
   switch (rule.kind) {
     case 'var':
-      return { text: String(v.f4289X ?? ''), power: ATOM };
+      return { text: String(v.X ?? ''), power: ATOM };
 
     case 'string':
-      return { text: quote(String(v.f4649X ?? '')), power: ATOM };
+      return { text: quote(String(v.X ?? '')), power: ATOM };
 
     case 'number':
-      return { text: formatNumber(Number(v.f4637X ?? 0)), power: ATOM };
+      return { text: formatNumber(Number(v.X ?? 0)), power: ATOM };
 
     case 'bigint':
       return { text: bigintText(v), power: ATOM };
@@ -144,18 +165,18 @@ function renderNode(v: FloValue, depth: number): Rendered {
       return { text: rule.text ?? '', power: ATOM };
 
     case 'group':
-      return { text: `(${child('f4650X').text})`, power: ATOM };
+      return { text: `(${child('X').text})`, power: ATOM };
 
     case 'prefix': {
-      const inner = child('f4650X');
+      const inner = child('X');
       return { text: `${rule.op}${wrap(inner, UNARY_PRECEDENCE)}`, power: UNARY_PRECEDENCE };
     }
 
     case 'binary': {
       const op = rule.op!;
       const power = PRECEDENCE[op] ?? 7;
-      const left = child('f4653X');
-      const right = child('f4654Y');
+      const left = child('X');
+      const right = child('Y');
       if (op === '[') {
         return { text: `${wrap(left, ATOM)}[${right.text}]`, power: ATOM };
       }
@@ -167,9 +188,9 @@ function renderNode(v: FloValue, depth: number): Rendered {
     }
 
     case 'ternary': {
-      const cond = renderNode(v.f4643X as FloValue, depth + 1);
-      const yes = renderNode(v.f4644Y as FloValue, depth + 1);
-      const no = renderNode(v.f4645Z as FloValue, depth + 1);
+      const cond = renderNode(v.X as FloValue, depth + 1);
+      const yes = renderNode(v.Y as FloValue, depth + 1);
+      const no = renderNode(v.Z as FloValue, depth + 1);
       return { text: `${wrap(cond, 2)} ? ${yes.text} : ${no.text}`, power: 1 };
     }
 
@@ -183,7 +204,10 @@ function renderNode(v: FloValue, depth: number): Rendered {
           args.push(renderNode(a, depth + 1).text);
         }
       } else {
-        for (const f of ['f4650X', 'f4653X', 'f4654Y', 'f4643X', 'f4644Y', 'f4645Z']) {
+        // Which slots a fixed-arity function has comes from the schema. It
+        // used to be a hardcoded list of the app's field names, which the
+        // decompiler renames every release.
+        for (const f of argSlots(v._type)) {
           if (f in v) args.push(renderNode(v[f] as FloValue, depth + 1).text);
         }
       }
@@ -273,12 +297,12 @@ export function withPrimitiveText(v: FloObject, text: string): FloObject {
 
 /** Build a string-literal expression node (type 106 = K3.W). */
 export function stringLiteral(s: string): FloObject {
-  return { _type: 106, f4649X: s };
+  return { _type: 106, X: s };
 }
 
 /** Build a numeric-literal expression node (type 104 = K3.J). */
 export function numberLiteral(n: number): FloObject {
-  return { _type: 104, f4637X: n };
+  return { _type: 104, X: n };
 }
 
 /**
@@ -293,5 +317,5 @@ export function integerBox(n: number): FloObject {
 
 /** Build a variable-reference node (type 102 = I3.l). */
 export function variableRef(name: string): FloObject {
-  return { _type: 102, f4289X: name };
+  return { _type: 102, X: name };
 }

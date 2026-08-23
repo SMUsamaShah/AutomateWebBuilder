@@ -58,7 +58,7 @@ editor has no screen for.
 
 ## Where the format data comes from
 
-The format data comes from `com.llamalab.automate` 1.51.1262. A decompiler produced
+The format data comes from `com.llamalab.automate` 1.53.1. A decompiler produced
 the app's Java source. The `z0` and `S` methods read and write each block. A script
 reads those methods and writes the format data. Nobody typed the format data by
 hand.
@@ -291,7 +291,7 @@ You need the APK only to support a newer Automate release. Then decompile it wit
 
 ```
 "LAFl"                 magic
-u16                    format version (112 = Automate 1.51)
+u16                    format version (114 = Automate 1.53)
 zig-zag varint         next free statement id
 uvarint                statement count
 statements[]           object graph, depth first
@@ -299,8 +299,8 @@ statements[]           object graph, depth first
 
 The format version is not the app version. It is one `u16` at byte 4 of the file,
 and it counts changes to the file layout only. Automate raises it when a block
-starts to save a new field. That has happened 87 times so far, from v2 to v112.
-Automate 1.51 writes v112. A phone that writes v114 runs a newer Automate.
+starts to save a new field. That has happened 88 times so far, from v2 to v113.
+Automate 1.53 writes v114.
 
 ### Files from a newer Automate
 

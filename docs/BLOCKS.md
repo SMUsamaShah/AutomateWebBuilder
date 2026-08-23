@@ -1,6 +1,6 @@
 # Block reference
 
-All 410 block types Automate supports, generated from the app itself by
+All 420 block types Automate supports, generated from the app itself by
 `tools/blocks.ts` (`npm run blocks -- --write-index`). Do not edit by hand.
 
 The **id** is what `createBlock(model, id, x, y)` takes. For a block's ports and
@@ -12,7 +12,7 @@ npm run blocks -- --id 1046
 
 See [LLM-GUIDE.md](LLM-GUIDE.md) for how to use these in an edit.
 
-## Apps (51)
+## Apps (52)
 
 | id | name | title | what it does |
 | --- | --- | --- | --- |
@@ -67,6 +67,7 @@ See [LLM-GUIDE.md](LLM-GUIDE.md) for how to use these in an edit.
 | 1227 | `Screenshot` | Screenshot | Take an image of the current screen. |
 | 1158 | `ServiceStart` | Service start | Start an app service. |
 | 1357 | `SplitScreenModeEnabled` | Split-screen mode enabled? | Check if UI is in split-screen mode. |
+| 1421 | `AppWidgetConfigure` | Widget configure | User has started adding a home or lock screen widget interface. |
 
 ## Battery & power (25)
 
@@ -98,7 +99,7 @@ See [LLM-GUIDE.md](LLM-GUIDE.md) for how to use these in an edit.
 | 1117 | `ScreenOffTimeoutSet` | Screen off timeout set | Set the screen off timeout. |
 | 1116 | `ScreenOffTimeout` | Screen off timeout? | Check screen off timeout. |
 
-## Camera & sound (56)
+## Camera & sound (58)
 
 | id | name | title | what it does |
 | --- | --- | --- | --- |
@@ -156,8 +157,10 @@ See [LLM-GUIDE.md](LLM-GUIDE.md) for how to use these in an edit.
 | 1272 | `VideoRecordStart` | Video record | Start recording video. |
 | 1273 | `VideoRecordStop` | Video record stop | Stop ongoing video recording. |
 | 1399 | `WallpaperColorsGet` | Wallpaper colors get | Get the wallpaper colors, as used for theming. |
+| 1429 | `WallpaperCreated` | Wallpaper created | A new wallpaper interface has been created. |
 | 1141 | `WallpaperImageSet` | Wallpaper image set | Set home screen wallpaper to an image. |
 | 1260 | `WallpaperLiveSet` | Wallpaper live set | Set a live home screen wallpaper. |
+| 1428 | `WallpaperSetup` | Wallpaper setup | User has chosen a wallpaper interface. |
 
 ## Concurrency (10)
 
@@ -365,7 +368,7 @@ See [LLM-GUIDE.md](LLM-GUIDE.md) for how to use these in an edit.
 | 1058 | `ExpressionDecision` | Expression true? | Check if an expression result is true. |
 | 1012 | `VariableAssign` | Variable set | Assign a value to a variable. |
 
-## Interface (38)
+## Interface (43)
 
 | id | name | title | what it does |
 | --- | --- | --- | --- |
@@ -385,6 +388,11 @@ See [LLM-GUIDE.md](LLM-GUIDE.md) for how to use these in an edit.
 | 1351 | `IconPick` | Icon pick? | Let user pick an icon. |
 | 1177 | `InputMethodPick` | Input method pick? | Let user pick an input method (soft keyboard). |
 | 1178 | `InputMethodSet` | Input method set | Set input method (soft keyboard). |
+| 1425 | `InterfaceAdapterUpdate` | Interface adapter update | Update the properties of an adapter view within a custom interface. |
+| 1424 | `InterfaceClicked` | Interface clicked | Await a custom interface to be clicked. |
+| 1427 | `InterfaceItemRequest` | Interface item request | Awaits a request for an adapter item layout in a custom interface. |
+| 1423 | `InterfaceLayoutUpdate` | Interface layout update | Updates the layout of a custom interface. |
+| 1422 | `InterfaceRequest` | Interface request | Awaits a request for an initial or updated layout for a custom interface. |
 | 1246 | `InterruptionFilterSet` | Interruptions set | Set interruptions (Do Not Disturb) setting. |
 | 1245 | `InterruptionFilter` | Interruptions? | Check interruptions (Do Not Disturb) setting. |
 | 1203 | `NightModeEnabled` | Night mode enabled? | Check if night UI mode is enabled. |
@@ -492,7 +500,7 @@ See [LLM-GUIDE.md](LLM-GUIDE.md) for how to use these in an edit.
 | 1323 | `UssdRequest` | USSD request | Send a USSD request and await response. |
 | 1160 | `WiredHeadset` | Wired headset plugged? | Check if a wired headset plugged in. |
 
-## Other (10)
+## Other (12)
 
 | id | name | title | what it does |
 | --- | --- | --- | --- |
@@ -502,6 +510,8 @@ See [LLM-GUIDE.md](LLM-GUIDE.md) for how to use these in an edit.
 | 1403 | `DeviceSecure` | Device secure? | Check if the device has configured a secure lock screen. |
 | 1050 | `DeviceUnlocked` | Device unlocked? | Check if device is locked. |
 | 1107 | `PasswordFailed` | Login failed? | Awaits a failed or successful password unlock. |
+| 1430 | `DreamCreated` | Screensaver created | A new screensaver interface has been created. |
+| 1426 | `DreamSetup` | Screensaver setup | User has chosen a screensaver interface. |
 | 1159 | `ShellCommand` | Shell command | Execute a shell command. |
 | 1382 | `ShellCommandPrivileged` | Shell command privileged | Execute a shell command as privileged user. |
 | 1180 | `ShellCommandSuperuser` | Shell command superuser | Execute a shell command as superuser (root). |

@@ -43,12 +43,29 @@ ASSIGN = re.compile(
 GUARD = re.compile(r"^\s*if\s*\(\s*(\w+)\s*==\s*null\s*\)")
 # `if (this.<field>.length == 0) throw ... RequiredVariableMissingException`
 EMPTY_GUARD = re.compile(r"^\s*if\s*\(\s*this\.(\w+)\.(?:length|isEmpty\(\))\s*==?\s*0?\s*\)")
-THROW = re.compile(r"throw new com\.llamalab\.automate\.Required\w*(?:Null|Missing)\w*Exception")
+# jadx writes the type qualified or bare depending on the file's imports.
+THROW = re.compile(r"throw new (?:com\.llamalab\.automate\.)?Required\w*(?:Null|Missing)\w*Exception")
 EXTENDS = re.compile(r"\bclass\s+(\w+)\s+extends\s+([\w.$]+)")
 
 
-def scan(src):
-    """Fields guarded by an explicit Required…Exception anywhere in the class."""
+FIELD_DECL = re.compile(r"^\s*public\s+(?:final\s+)?[\w.$\[\]<>]+\s+(\w+)\s*(?:=[^;]*)?;", re.M)
+# `throw new RequiredArgumentNullException("alias")` — the argument names
+# itself. 1.51 guarded with `if (x == null) throw`, 1.53 inverts it to
+# `if (x != null) { ... }` and throws after the block, so following the guard
+# variable no longer works. The literal is the same in both.
+THROW_NAMED = re.compile(
+    r"throw new (?:com\.llamalab\.automate\.)?Required\w*(?:Null|Missing)\w*Exception"
+    r"\(\s*\"(\w+)\"\s*\)"
+)
+
+
+def scan_by_guard(src):
+    """The 1.51 shape: `X v = read(...); if (v == null) throw Required…`.
+
+    1.53 mostly inverts this and names the field in the exception instead, but
+    a few classes still read this way, and some throw with a variable rather
+    than a literal — which only this pass can see.
+    """
     found = set()
     var_to_field = {}
     guard_var = None
@@ -82,12 +99,32 @@ def scan(src):
     return found
 
 
+def scan(src):
+    """Names an explicit Required…Exception mentions, and fields declared here.
+
+    The names are checked against declared fields by the caller, which has the
+    inheritance chain: `AppKill` throws for `packageName`, and that field is
+    declared on `AppAction` two classes up.
+    """
+    names = set(THROW_NAMED.findall(src)) | scan_by_guard(src)
+    # `if (this.<field>.length == 0) throw RequiredVariableMissing…` names the
+    # field in the guard instead of in the exception.
+    for line_no, line in enumerate(src.splitlines()):
+        e = EMPTY_GUARD.match(line)
+        if e and any(
+            THROW.search(l) for l in src.splitlines()[line_no : line_no + 3]
+        ):
+            names.add(e.group(1))
+    return names, set(FIELD_DECL.findall(src))
+
+
 def main():
     if len(sys.argv) < 2:
         sys.exit("usage: generate_required.py <jadx-sources>")
     root = os.path.join(sys.argv[1], "com", "llamalab", "automate", "stmt")
 
     own = {}
+    declared = {}
     parent = {}
     for name in sorted(os.listdir(root)):
         if not name.endswith(".java"):
@@ -97,17 +134,19 @@ def main():
         m = EXTENDS.search(src)
         if m and m.group(1) == cls:
             parent[cls] = m.group(2).split(".")[-1]
-        own[cls] = scan(src)
+        own[cls], declared[cls] = scan(src)
 
     # Merge each class's requirements with everything it inherits.
-    def resolved(cls, seen=()):
-        if cls in seen or cls not in own:
+    def resolved(cls, table, seen=()):
+        if cls in seen or cls not in table:
             return set()
-        return own[cls] | resolved(parent.get(cls, ""), seen + (cls,))
+        return table[cls] | resolved(parent.get(cls, ""), table, seen + (cls,))
 
     out = {}
     for cls in own:
-        fields = resolved(cls)
+        # Only names that really are fields of this class or one it extends.
+        # The same exception is thrown elsewhere with labels that are not.
+        fields = resolved(cls, own) & resolved(cls, declared)
         if fields:
             out["com.llamalab.automate.stmt." + cls] = sorted(fields)
 

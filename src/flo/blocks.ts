@@ -78,7 +78,7 @@ function statementFields(typeId: number): string[] {
   const rec = schema[String(typeId)];
   if (!rec?.ops) return [];
   return rec.ops
-    .filter((op) => op.op === 'obj' && op.cast === 'com.llamalab.automate.InterfaceC1482k2')
+    .filter((op) => op.op === 'obj' && op.cast === 'statement')
     .map((op) => op.f);
 }
 
@@ -120,7 +120,7 @@ export function editableFields(typeId: number): Array<{ name: string; op: string
   for (const op of rec.ops) {
     if (ports.has(op.f)) continue;
     if (op.f.startsWith('_anon')) continue;
-    if (op.f === 'f15575X' || op.f === 'f15576Y' || op.f === 'f15577Z') continue;
+    if (op.f === '_id' || op.f === '_x' || op.f === '_y') continue;
     if (seen.has(op.f)) continue;
     seen.add(op.f);
     out.push({ name: op.f, op: op.op });
@@ -137,7 +137,7 @@ export function editableFields(typeId: number): Array<{ name: string; op: string
  */
 export type FieldKind =
   | 'expression' // any expression node
-  | 'variable' // must be a variable reference (I3.l)
+  | 'variable' // must be a variable reference (wire type 102)
   | 'variable-array' // { _arr: [...] } of variable references, e.g. destructuring targets
   | 'integer' // must be a boxed java.lang.Integer
   | 'statement' // a port; use connect()/disconnect(), never assign
@@ -149,8 +149,8 @@ export type FieldKind =
   | 'opaque'; // round-trips, not meaningfully editable
 
 const CAST_KIND: Record<string, FieldKind> = {
-  'com.llamalab.automate.InterfaceC1482k2': 'statement',
-  'I3.l': 'variable',
+  statement: 'statement',
+  variable: 'variable',
   'java.lang.Integer': 'integer',
 };
 
@@ -165,7 +165,7 @@ export function fieldKind(typeId: number, field: string): FieldKind | null {
     case 'varargs':
       // The cast matters here too: a destructuring block's targets are an array
       // of variable references, not of arbitrary expressions.
-      return op.cast === 'I3.l[]' ? 'variable-array' : 'array';
+      return op.cast === 'variable[]' ? 'variable-array' : 'array';
     case 'kvpairs':
       return 'array';
     case 'utf':
