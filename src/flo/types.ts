@@ -34,7 +34,16 @@ export type WireOpKind =
   | 'i64'
   | 'u8';
 
-export type SchemaKind = 'struct' | 'singleton' | 'prim' | 'objarray' | 'builtin';
+export type SchemaKind =
+  | 'struct'
+  | 'singleton'
+  | 'prim'
+  | 'objarray'
+  | 'builtin'
+  /** The generator could not read this type's layout and no manual spec covered
+   *  it. Such an entry has no `ops`, so any flow using it fails to load.
+   *  `tests/generated-data.test.ts` asserts none survive a regeneration. */
+  | 'manual';
 
 export interface SchemaEntry {
   id: number;

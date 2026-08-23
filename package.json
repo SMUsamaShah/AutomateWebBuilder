@@ -17,7 +17,8 @@
     "lint": "tsx tools/lint-flow.ts",
     "audit": "tsx tools/audit-corpus.ts",
     "docs:stats": "tsx tools/generate-stats.ts",
-    "test:ui": "tsx tests/browser/connect.mjs"
+    "test:ui": "tsx tests/browser/connect.mjs",
+    "upgrade": "tsx tools/upgrade.ts"
   },
   "dependencies": {
     "react": "^18.3.1",

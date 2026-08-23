@@ -21,6 +21,7 @@
 
 import { ByteReader, ByteWriter, bytesToHex, hexToBytes } from './binary';
 import schemaJson from '../data/schema.json';
+import formatJson from '../data/format.json';
 import type {
   ArrayBox,
   ConvTypeBox,
@@ -41,13 +42,17 @@ const MAGIC = 0x4c41466c; // "LAFl"
 /** Length-prefix for strings became a varint at this format version. */
 const VARLEN_UTF_SINCE = 35;
 /**
- * Format version written by Automate 1.51.x, and the newest this build has
- * rules for.
+ * The newest format version this build has rules for.
  *
- * Regenerating `schema.json` from a newer APK is what raises this: the highest
- * version gate in the schema is the version that build understands.
+ * Read out of the APK by `generate_schema.py`, from the version check in
+ * Automate's own flow reader. Not inferred from the highest gate in the schema:
+ * 1.53.1 accepts v114 while its newest gated field is v113, so inferring would
+ * set this a version low and refuse files the app writes.
  */
-export const CURRENT_VERSION = 114;
+export const CURRENT_VERSION: number = formatJson.version;
+
+/** The Automate release the format data was generated from. */
+export const SOURCE_APP_VERSION: string = formatJson.app;
 /** Wire type 102, a reference to a flow variable. See `Encoder.canonicalVariable`. */
 export const VARIABLE_TYPE = 102;
 /** Type ids at or above this are statements; below are values and expressions. */

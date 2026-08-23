@@ -22,7 +22,13 @@ def load(path):
 
 
 def newest_gate(schema):
-    """Highest version gate present — the format version this schema understands."""
+    """Highest version gate present.
+
+    Not the same as the format version the build accepts: 1.53.1 reads v114
+    while its newest gated field is v113. The accepted version is read from
+    the APK into `src/data/format.json`; this is only the newest release that
+    changed a field.
+    """
     best = 0
     for rec in schema.values():
         for op in rec.get("ops", []):
@@ -62,10 +68,10 @@ def main():
     changed = False
 
     old_gate, new_gate = newest_gate(old), newest_gate(new)
-    print(f"format version understood: v{old_gate} -> v{new_gate}")
+    print(f"newest field gate: v{old_gate} -> v{new_gate}")
     if new_gate != old_gate:
         changed = True
-        print(f"  ACTION: set CURRENT_VERSION in src/flo/codec.ts to {new_gate}")
+        print("  (the accepted version lives in src/data/format.json, read from the APK)")
     print()
 
     added = sorted(set(new) - set(old), key=int)

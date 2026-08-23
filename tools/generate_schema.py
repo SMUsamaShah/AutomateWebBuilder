@@ -253,6 +253,44 @@ UNSTABLE = {
     1419: "com.llamalab.automate.stmt.X",
 }
 
+
+# ---------------- format version ----------------
+# The version the app itself accepts, read from its flow reader rather than
+# guessed from the highest gate in the schema. Those are not the same number:
+# 1.53.1 accepts v114 but its newest field gate is v113, so inferring from the
+# gates would have set this one too low and refused files the app writes.
+FLO_MAGIC = str(0x4C41466C)  # "LAFl", as jadx renders the int literal
+
+
+def find_format_version():
+    for dirpath, dirnames, files in os.walk(SRC):
+        dirnames.sort()
+        for f in sorted(files):
+            if not f.endswith(".java"):
+                continue
+            with open(os.path.join(dirpath, f), errors="replace") as fh:
+                text = fh.read()
+            if FLO_MAGIC not in text:
+                continue
+            m = re.search(r"\.n\((\d+)\)", text)
+            if m:
+                return int(m.group(1))
+    sys.exit("could not find the accepted format version (the .n(N) call in the flow reader)")
+
+
+def find_app_version():
+    manifest = os.path.join(os.path.dirname(os.path.dirname(RESV)), "AndroidManifest.xml")
+    if os.path.isfile(manifest):
+        m = re.search(r'versionName="([^"]+)"', open(manifest, errors="replace").read())
+        if m:
+            return m.group(1)
+    return None
+
+
+FORMAT_VERSION = find_format_version()
+APP_VERSION = find_app_version()
+print(f"format version: v{FORMAT_VERSION} (Automate {APP_VERSION or 'unknown'})", file=sys.stderr)
+
 # ---------------- scope-aware java parsing ----------------
 class Scope:
     def __init__(self, name, start, end, header):
@@ -1272,6 +1310,10 @@ def rename_casts(rec):
     for op in rec.get("ops", []):
         if op.get("cast") in stable_casts():
             op["cast"] = stable_casts()[op["cast"]]
+        elif op.get("cast") is None:
+            # A read the extractor could not type. Leave the key out rather
+            # than writing null, so the cast vocabulary stays a closed set.
+            op.pop("cast", None)
 
 
 # jadx prefixes an obfuscated field with a number of its own making, and that
@@ -1460,7 +1502,12 @@ for tid in sorted(registry):
     rec["fields"] = fields
     catalog[str(tid)] = rec
 
+json.dump(
+    {"version": FORMAT_VERSION, "app": APP_VERSION},
+    open(os.path.join(OUT, "format.json"), "w"),
+    indent=1,
+)
 json.dump(schema, open(os.path.join(OUT, "schema.json"), "w"), indent=1)
 json.dump(catalog, open(os.path.join(OUT, "catalog.json"), "w"), indent=1)
 print(f"catalog blocks: {len(catalog)}")
-print("wrote schema.json + catalog.json")
+print("wrote schema.json + catalog.json + format.json")

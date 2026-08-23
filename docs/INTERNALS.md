@@ -11,7 +11,8 @@ Counts and figures live in [STATS.md](STATS.md), generated from the data.
 ## 1. The shape of the project
 
 ```
-tools/generate_schema.py      APK sources  -> src/data/schema.json, catalog.json
+tools/upgrade.ts              an APK        -> all of the below, in order
+tools/generate_schema.py      APK sources  -> src/data/schema.json, catalog.json, format.json
 tools/generate_exprtable.py   APK sources  -> src/data/exprtable.json
 tools/generate_required.py    APK sources  -> src/data/required.json
 tools/mine-conventions.ts     a flow corpus-> src/data/conventions.json
@@ -66,36 +67,56 @@ exactly that gap. §5 is about closing it.
 
 You need the APK for this. It is LlamaLab's, so this repo does not carry it and
 none of the generated files depend on you having it — `src/data/*.json` is
-committed, and that is what the library reads. Get the APK off a device or from
-APKMirror.
+committed, and that is what the library reads. Get the APK off a device (any
+file manager can share an installed app) or from APKMirror.
 
 ```bash
-# 1. Decompile the new APK (any jadx build; 1.5.x is known to work).
-#    Not --no-res: generate_schema.py reads strings.xml, integers.xml and the
-#    block_*.xml layouts for titles, icons and port positions.
-java -jar jadx-cli.jar -d /tmp/apk-new automate.apk
-
-# 2. Keep the current schema so it can be compared
-cp src/data/schema.json /tmp/schema-old.json
-
-# 3. Regenerate. generate_schema.py finds sources/ and res/ under the directory
-#    you give it, and writes into src/data/ unless you name somewhere else.
-python3 tools/generate_schema.py    /tmp/apk-new
-python3 tools/generate_exprtable.py /tmp/apk-new/sources
-python3 tools/generate_required.py  /tmp/apk-new/sources > src/data/required.json
-npm run blocks -- --write-index      # refresh docs/BLOCKS.md
-npm run docs:stats                   # refresh docs/STATS.md
-
-# 4. See exactly what the release changed on the wire
-python3 tools/diff_schema.py /tmp/schema-old.json src/data/schema.json
-
-# 5. Prove it against real flows — this is the part that matters
-FLO_FIXTURES=/path/to/flows npm test
-npm run audit -- /path/to/corpus
+npm run upgrade -- /path/to/automate.apk
 ```
 
-Both generators print anything they could not parse. An empty "unresolved" list
-means every registered type was understood.
+That decompiles it, regenerates all four data files plus BLOCKS.md and
+STATS.md, and prints what the release changed. It stops at the first failure
+rather than leaving the data half-updated. Pass a jadx output directory instead
+of the APK to skip the decompile.
+
+It needs [jadx](https://github.com/skylot/jadx) on PATH (or `JADX=/path/to/jadx`).
+It runs jadx with `--show-bad-code`: jadx stubs out a few methods it cannot
+restructure, and a stub parses into a layout that is confidently wrong.
+
+### Then prove it
+
+The upgrade command changes data. It does not tell you the data is right, and
+nothing in it can. That takes real flows:
+
+```bash
+npx tsx tools/fetch-community.ts corpus --max 400 --min-statements 25
+npm run audit -- corpus        # what this build cannot read, and why
+FLO_FIXTURES=corpus npm test   # byte-exact round trip on the rest
+```
+
+The fetch takes about ten minutes. What you are looking for:
+
+- **The audit is clean on flows written by the new release.** Old versions
+  failing is the standing legacy gap ([§6](#6-known-gaps)), not a regression.
+- **`npm test` passes**, including `tests/generated-data.test.ts` — the
+  invariants of the generated data itself, which catch a generator that
+  half-works at the point it produces the data rather than three files away.
+
+`FLO_FIXTURES` wants flows that all parse; the corpus deliberately contains
+some that do not. Filter it first if the round-trip tests complain about files
+the audit already reported.
+
+### What made 1.51 → 1.53 expensive, and why it should not repeat
+
+Almost every obfuscated name moved: the registry `Q3.g` → `R3.g`, expressions
+`K3` → `L3`, values `I3` → `J3`, annotations `@E3` → `@F3`, the read method
+`z0()` → `o0()`, the decoder's version field, and the interfaces a field is
+cast to. On top of that jadx renumbers its own synthetic names, so `K3.C1036d`
+became `L3.C1039d` and the field `f15575X` became `f16218X` — same Java field.
+
+The generators matched all of it by name and broke on every one. They no longer
+match on any obfuscated name — see "Nothing is matched by an obfuscated name"
+under *What is generated, and from what* below.
 
 ### Reading the diff
 
@@ -109,7 +130,8 @@ means every registered type was understood.
   or moved, means old and new files are read differently; the round-trip tests
   are what confirm the generator got it right.
 - **Removed types** — rare. Check no flow you care about still uses them.
-- **A raised format version** — update `CURRENT_VERSION` in `src/flo/codec.ts`.
+- **A raised format version** — nothing to do. It is read from the APK into
+  `src/data/format.json`, and `CURRENT_VERSION` comes from there.
 
 ### Why the format version matters
 
@@ -141,6 +163,7 @@ regenerate the schema when you have the newer APK.
 
 | Output | Generator | Source |
 | --- | --- | --- |
+| `src/data/format.json` | `tools/generate_schema.py` | the version check in the app's flow reader |
 | `src/data/schema.json` | `tools/generate_schema.py` | each type's read method, including version gates |
 | `src/data/catalog.json` | `tools/generate_schema.py` | the block annotations, `strings.xml`, `integers.xml`, `layout/block_*.xml` |
 | `src/data/exprtable.json` | `tools/generate_exprtable.py` | each expression node's to-source method |
@@ -157,13 +180,27 @@ Decompiler quirks already handled: `this` aliased to a local, virtual dispatch
 through hook methods overridden by subclasses, and reads whose values are
 discarded but still occupy bytes.
 
-**Nothing is matched by an obfuscated name.** Those move between releases —
-1.51's `Q3.g` registry became `R3.g`, `K3` became `L3`, the read method `z0`
-became `o0`, the `@E3` annotations became `@F3`. Every one of them is found by
-what it *is*: the registry by the classes it lists, the decoder by the exception
-it throws, the read method by the argument it takes, everything else by the wire
-type id, which the file format fixes. Add a lookup by name and it will break on
-the next release.
+#### Nothing is matched by an obfuscated name
+
+Those move between releases. Every one is found by what it *is*:
+
+| What | How it is found |
+| --- | --- |
+| the type registry | the file that lists `Delay`, `Interact` and `FlowBeginning` |
+| the decoder class | it throws `InvalidVersionException` and reads an unsigned short |
+| the read method | the one method taking the decoder |
+| the version field | what the version check stores before it throws |
+| the annotation package | the doc annotation on a block that must carry one |
+| the variadic base | the first ancestor of `Max` whose read is the variadic shape |
+| the accepted format version | the version check's own argument |
+| everything else | its wire type id, which the file format fixes |
+
+Two things are then renamed on the way out, so nothing downstream depends on a
+name the decompiler chose: the positional fields become `_id`/`_x`/`_y`, and a
+field's cast becomes `statement`/`expression`/`variable`. jadx's numeric prefix
+is stripped from the rest. `tests/generated-data.test.ts` enforces all of it.
+
+Add a lookup by name and it will break on the next release.
 
 ### The manual-spec trap
 
