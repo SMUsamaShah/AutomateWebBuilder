@@ -2,59 +2,37 @@
 
 ![screenshot.png](screenshot.png)
 
+Automate Web Builder is a browser-based editor for [LlamaLab Automate](https://llamalab.com/automate/) `.flo` files. Open a flow, inspect or edit it on a desktop-sized canvas, and save it again. Automate can open the saved file normally.
 
-This project is a web page. It opens a [LlamaLab Automate](https://llamalab.com/automate/)
-`.flo` file, edits it, and saves it again. Automate reads the saved file without an
-error.
+The editor is useful when building a flow on a phone is easy but editing one is awkward: blocks are small and expression fields are narrow. It draws the same flowchart on a larger screen and can also represent the flow as JSON for AI-assisted editing.
 
-You can build a flow on a phone. Editing one is harder, because the blocks are small
-and the expression box is narrow. This project draws the same flowchart on a desktop
-screen. It also writes the flow as JSON, which you can give to an AI agent.
+> This is an independent project, not an official LlamaLab product. It reads and writes Automate's `.flo` format; it does not execute flows.
 
-> This project is not official. LlamaLab did not make it. It reads and writes the
-> `.flo` format. It does not run flows.
-
-**Use it now: [xosh.org/AutomateWebBuilder](https://xosh.org/AutomateWebBuilder/)**
-— nothing to install. Your flows stay in your browser. Nothing is uploaded.
+**Try it online: [xosh.org/AutomateWebBuilder](https://xosh.org/AutomateWebBuilder/)** — nothing to install. Files are read and written in your browser; nothing is uploaded.
 
 ## What it does
 
-- Opens and saves `.flo` files. The format code comes from the app's own read and
-  write methods, and it follows the rules for each format version. Files from old
-  Automate versions open correctly.
-- Knows every block type. Each block keeps the app's own title, summary, icon and
-  documentation link. You can search the blocks or read them by category.
-- Draws the flowchart like the app. The grid, the block shape and the connection
-  routes match. The connector colours match too (IN, OK, YES, NO, FAIL, DO, NEW).
-- Edits expressions. A field shows real Automate expression source, such as
-  `"Do you want to run BigOS " ++ versionbigos ++ " Setup?"`. A parser turns your
-  text back into the flow. Lists, maps and operator trees stay as they are.
-- Reads and writes JSON, so an AI agent can read or rewrite the flow.
-- Has panels that you can resize. Drag a divider to change a width. Double-click a
-  divider to reset it. The editor remembers the widths.
+- **Reads and writes `.flo` files.** The codec is generated from Automate's own read/write methods and follows the rules for each format version, including files produced by older Automate releases.
+- **Understands every block type.** Blocks retain Automate's title, summary, icon, and documentation link. Search them or browse them by category.
+- **Renders the flowchart.** The grid, block shapes, connection routes, and connector colours match the app: IN, OK, YES, NO, FAIL, DO, and NEW.
+- **Edits expressions.** Fields show real Automate expression source, for example `"Do you want to run BigOS " ++ versionbigos ++ " Setup?"`. The parser writes the text back into the flow while preserving lists, maps, and operator trees.
+- **Exchanges JSON.** Export a flow for an AI agent to read or rewrite, then import the result.
+- **Resizes the workspace.** Drag a divider to resize a panel; double-click it to restore the default width. The editor remembers panel sizes.
 
-## The byte for byte test
+## Round-trip safety
 
-Open a `.flo` file and save it with no edits. The new file must equal the old file,
-byte for byte. The tests check this. This project calls that a round trip.
+A `.flo` file that is opened and saved without edits must be byte-for-byte identical to the original. The test suite calls this a **round trip**.
 
-This says nothing about files that you edit. An edit changes bytes. It says
-something about the parts that you did not edit.
+This does not mean edited files remain byte-identical: changing a block necessarily changes bytes. It does mean that fields the editor did not change are written back exactly as they arrived.
 
-The format has hundreds of optional fields. Each field belongs to a range of format
-versions. If the reader gets one field wrong, a save can drop that field or damage
-it. Nothing on the screen shows the fault. An exact copy shows that the editor lost
-nothing.
+That guarantee matters because the format contains hundreds of optional fields, each present only for particular format-version ranges. If the reader gets one field wrong, saving can silently drop it or damage the file. A byte-for-byte comparison exposes that kind of loss even when the editor screen looks fine.
 
 The tests run two checks against real flows:
 
-- Open a file, then save it with no edits. The bytes must be equal.
-- Change one thing. Only that thing may differ. Every other block keeps its type,
-  its position, its arguments and its connections.
+- Open and save without edits; the bytes must match exactly.
+- Change one thing; only that thing may differ. Every other block must retain its type, position, arguments, and connections.
 
-Move a block and save the file, and one block gets new coordinates. The editor
-writes the rest of the file back as it arrived. This includes the fields that the
-editor has no screen for.
+For example, moving a block changes its coordinates, while the editor writes the rest of the file—including fields it has no screen for—back exactly as it arrived.
 
 ## Where the format data comes from
 
