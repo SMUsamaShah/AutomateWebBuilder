@@ -6,7 +6,7 @@
  },
  "2": {
   "id": 2,
-  "cls": "R3.Boolean",
+  "cls": "Q3.Boolean",
   "kind": "objarray"
  },
  "3": {
@@ -21,7 +21,7 @@
  },
  "5": {
   "id": 5,
-  "cls": "R3.Byte",
+  "cls": "Q3.Byte",
   "kind": "objarray"
  },
  "6": {
@@ -36,7 +36,7 @@
  },
  "8": {
   "id": 8,
-  "cls": "R3.Character",
+  "cls": "Q3.Character",
   "kind": "objarray"
  },
  "9": {
@@ -51,7 +51,7 @@
  },
  "11": {
   "id": 11,
-  "cls": "R3.Double",
+  "cls": "Q3.Double",
   "kind": "objarray"
  },
  "12": {
@@ -66,7 +66,7 @@
  },
  "14": {
   "id": 14,
-  "cls": "R3.Float",
+  "cls": "Q3.Float",
   "kind": "objarray"
  },
  "15": {
@@ -81,7 +81,7 @@
  },
  "17": {
   "id": 17,
-  "cls": "R3.Integer",
+  "cls": "Q3.Integer",
   "kind": "objarray"
  },
  "18": {
@@ -96,7 +96,7 @@
  },
  "20": {
   "id": 20,
-  "cls": "R3.Long",
+  "cls": "Q3.Long",
   "kind": "objarray"
  },
  "21": {
@@ -111,7 +111,7 @@
  },
  "23": {
   "id": 23,
-  "cls": "R3.Short",
+  "cls": "Q3.Short",
   "kind": "objarray"
  },
  "24": {
@@ -126,91 +126,91 @@
  },
  "26": {
   "id": 26,
-  "cls": "R3.String",
+  "cls": "Q3.String",
   "kind": "objarray"
  },
  "27": {
   "id": 27,
-  "cls": "R3.Object",
+  "cls": "Q3.Object",
   "kind": "objarray"
  },
  "28": {
   "id": 28,
-  "cls": "J3.a",
+  "cls": "I3.a",
   "kind": "builtin",
   "builtin": "array"
  },
  "29": {
   "id": 29,
-  "cls": "J3.e",
+  "cls": "I3.e",
   "kind": "builtin",
   "builtin": "dict"
  },
  "30": {
   "id": 30,
-  "cls": "R3.boolean[]",
+  "cls": "Q3.boolean[]",
   "kind": "objarray"
  },
  "31": {
   "id": 31,
-  "cls": "R3.byte[]",
+  "cls": "Q3.byte[]",
   "kind": "objarray"
  },
  "32": {
   "id": 32,
-  "cls": "R3.char[]",
+  "cls": "Q3.char[]",
   "kind": "objarray"
  },
  "33": {
   "id": 33,
-  "cls": "R3.double[]",
+  "cls": "Q3.double[]",
   "kind": "objarray"
  },
  "34": {
   "id": 34,
-  "cls": "R3.float[]",
+  "cls": "Q3.float[]",
   "kind": "objarray"
  },
  "35": {
   "id": 35,
-  "cls": "R3.int[]",
+  "cls": "Q3.int[]",
   "kind": "objarray"
  },
  "36": {
   "id": 36,
-  "cls": "R3.long[]",
+  "cls": "Q3.long[]",
   "kind": "objarray"
  },
  "37": {
   "id": 37,
-  "cls": "R3.short[]",
+  "cls": "Q3.short[]",
   "kind": "objarray"
  },
  "38": {
   "id": 38,
-  "cls": "n3.b",
+  "cls": "p097m3.b",
   "kind": "builtin",
   "builtin": "samples_u8"
  },
  "39": {
   "id": 39,
-  "cls": "n3.d",
+  "cls": "p097m3.d",
   "kind": "builtin",
   "builtin": "samples_f32"
  },
  "40": {
   "id": 40,
-  "cls": "J3.b",
+  "cls": "I3.b",
   "kind": "prim"
  },
  "41": {
   "id": 41,
-  "cls": "J3.b",
+  "cls": "I3.b",
   "kind": "objarray"
  },
  "100": {
   "id": 100,
-  "cls": "L3.C1039d",
+  "cls": "K3.C1034d",
   "kind": "struct",
   "ops": [
    {
@@ -221,7 +221,7 @@
  },
  "101": {
   "id": 101,
-  "cls": "L3.C1053s",
+  "cls": "K3.C1048s",
   "kind": "struct",
   "ops": [
    {
@@ -232,7 +232,7 @@
  },
  "102": {
   "id": 102,
-  "cls": "J3.l",
+  "cls": "I3.l",
   "kind": "struct",
   "ops": [
    {
@@ -243,12 +243,12 @@
  },
  "103": {
   "id": 103,
-  "cls": "L3.I",
+  "cls": "K3.I",
   "kind": "singleton"
  },
  "104": {
   "id": 104,
-  "cls": "L3.J",
+  "cls": "K3.J",
   "kind": "struct",
   "ops": [
    {
@@ -259,13 +259,13 @@
  },
  "105": {
   "id": 105,
-  "cls": "L3.V",
+  "cls": "K3.V",
   "kind": "builtin",
   "builtin": "interp_string"
  },
  "106": {
   "id": 106,
-  "cls": "L3.W",
+  "cls": "K3.W",
   "kind": "struct",
   "ops": [
    {
@@ -276,25 +276,25 @@
  },
  "107": {
   "id": 107,
-  "cls": "L3.C1037b",
+  "cls": "K3.C1032b",
   "kind": "builtin",
   "builtin": "bigint_literal"
  },
  "108": {
   "id": 108,
-  "cls": "L3.C1038c",
+  "cls": "K3.C1033c",
   "kind": "builtin",
   "builtin": "bigint_literal"
  },
  "109": {
   "id": 109,
-  "cls": "L3.r",
+  "cls": "K3.r",
   "kind": "builtin",
   "builtin": "bigint_literal"
  },
  "110": {
   "id": 110,
-  "cls": "L3.C1036a",
+  "cls": "K3.C1031a",
   "kind": "struct",
   "ops": [
    {
@@ -311,7 +311,7 @@
  },
  "111": {
   "id": 111,
-  "cls": "L3.C1059y",
+  "cls": "K3.C1054y",
   "kind": "struct",
   "ops": [
    {
@@ -328,7 +328,7 @@
  },
  "112": {
   "id": 112,
-  "cls": "L3.C1041f",
+  "cls": "K3.C1036f",
   "kind": "struct",
   "ops": [
    {
@@ -345,7 +345,7 @@
  },
  "113": {
   "id": 113,
-  "cls": "L3.C1042g",
+  "cls": "K3.C1037g",
   "kind": "struct",
   "ops": [
    {
@@ -357,7 +357,7 @@
  },
  "114": {
   "id": 114,
-  "cls": "L3.O",
+  "cls": "K3.O",
   "kind": "struct",
   "ops": [
    {
@@ -374,7 +374,7 @@
  },
  "115": {
   "id": 115,
-  "cls": "L3.P",
+  "cls": "K3.P",
   "kind": "struct",
   "ops": [
    {
@@ -391,7 +391,7 @@
  },
  "116": {
   "id": 116,
-  "cls": "L3.Q",
+  "cls": "K3.Q",
   "kind": "struct",
   "ops": [
    {
@@ -408,7 +408,7 @@
  },
  "117": {
   "id": 117,
-  "cls": "L3.C1043h",
+  "cls": "K3.C1038h",
   "kind": "struct",
   "ops": [
    {
@@ -425,7 +425,7 @@
  },
  "118": {
   "id": 118,
-  "cls": "L3.C1044i",
+  "cls": "K3.C1039i",
   "kind": "struct",
   "ops": [
    {
@@ -442,7 +442,7 @@
  },
  "119": {
   "id": 119,
-  "cls": "L3.C1046k",
+  "cls": "K3.C1041k",
   "kind": "struct",
   "ops": [
    {
@@ -459,7 +459,7 @@
  },
  "120": {
   "id": 120,
-  "cls": "L3.C1047l",
+  "cls": "K3.C1042l",
   "kind": "struct",
   "ops": [
    {
@@ -481,7 +481,7 @@
  },
  "121": {
   "id": 121,
-  "cls": "L3.C1048m",
+  "cls": "K3.C1043m",
   "kind": "struct",
   "ops": [
    {
@@ -498,7 +498,7 @@
  },
  "122": {
   "id": 122,
-  "cls": "L3.C1049n",
+  "cls": "K3.C1044n",
   "kind": "struct",
   "ops": [
    {
@@ -515,7 +515,7 @@
  },
  "123": {
   "id": 123,
-  "cls": "L3.C1050o",
+  "cls": "K3.C1045o",
   "kind": "struct",
   "ops": [
    {
@@ -532,7 +532,7 @@
  },
  "124": {
   "id": 124,
-  "cls": "L3.C1051p",
+  "cls": "K3.C1046p",
   "kind": "struct",
   "ops": [
    {
@@ -549,7 +549,7 @@
  },
  "125": {
   "id": 125,
-  "cls": "L3.C1052q",
+  "cls": "K3.C1047q",
   "kind": "struct",
   "ops": [
    {
@@ -561,7 +561,7 @@
  },
  "126": {
   "id": 126,
-  "cls": "L3.C1056v",
+  "cls": "K3.C1051v",
   "kind": "struct",
   "ops": [
    {
@@ -573,7 +573,7 @@
  },
  "127": {
   "id": 127,
-  "cls": "L3.C1057w",
+  "cls": "K3.C1052w",
   "kind": "struct",
   "ops": [
    {
@@ -590,7 +590,7 @@
  },
  "128": {
   "id": 128,
-  "cls": "L3.C1058x",
+  "cls": "K3.C1053x",
   "kind": "struct",
   "ops": [
    {
@@ -607,7 +607,7 @@
  },
  "129": {
   "id": 129,
-  "cls": "L3.N",
+  "cls": "K3.N",
   "kind": "struct",
   "ops": [
    {
@@ -624,7 +624,7 @@
  },
  "130": {
   "id": 130,
-  "cls": "L3.B",
+  "cls": "K3.B",
   "kind": "struct",
   "ops": [
    {
@@ -641,7 +641,7 @@
  },
  "131": {
   "id": 131,
-  "cls": "L3.D",
+  "cls": "K3.D",
   "kind": "struct",
   "ops": [
    {
@@ -653,13 +653,13 @@
  },
  "132": {
   "id": 132,
-  "cls": "L3.E",
+  "cls": "K3.E",
   "kind": "builtin",
   "builtin": "list_expr"
  },
  "133": {
   "id": 133,
-  "cls": "L3.F",
+  "cls": "K3.F",
   "kind": "struct",
   "ops": [
    {
@@ -671,7 +671,7 @@
  },
  "134": {
   "id": 134,
-  "cls": "L3.C1060z",
+  "cls": "K3.C1055z",
   "kind": "struct",
   "ops": [
    {
@@ -683,7 +683,7 @@
  },
  "135": {
   "id": 135,
-  "cls": "L3.G",
+  "cls": "K3.G",
   "kind": "struct",
   "ops": [
    {
@@ -700,7 +700,7 @@
  },
  "136": {
   "id": 136,
-  "cls": "L3.A",
+  "cls": "K3.A",
   "kind": "struct",
   "ops": [
    {
@@ -717,7 +717,7 @@
  },
  "137": {
   "id": 137,
-  "cls": "L3.S",
+  "cls": "K3.S",
   "kind": "struct",
   "ops": [
    {
@@ -734,7 +734,7 @@
  },
  "138": {
   "id": 138,
-  "cls": "L3.T",
+  "cls": "K3.T",
   "kind": "struct",
   "ops": [
    {
@@ -751,7 +751,7 @@
  },
  "139": {
   "id": 139,
-  "cls": "L3.X",
+  "cls": "K3.X",
   "kind": "struct",
   "ops": [
    {
@@ -763,7 +763,7 @@
  },
  "140": {
   "id": 140,
-  "cls": "L3.Y",
+  "cls": "K3.Y",
   "kind": "struct",
   "ops": [
    {
@@ -775,7 +775,7 @@
  },
  "141": {
   "id": 141,
-  "cls": "L3.C1055u",
+  "cls": "K3.C1050u",
   "kind": "struct",
   "ops": [
    {
@@ -792,22 +792,22 @@
  },
  "200": {
   "id": 200,
-  "cls": "L3.C1054t",
+  "cls": "K3.C1049t",
   "kind": "singleton"
  },
  "201": {
   "id": 201,
-  "cls": "L3.C",
+  "cls": "K3.C",
   "kind": "singleton"
  },
  "202": {
   "id": 202,
-  "cls": "L3.H",
+  "cls": "K3.H",
   "kind": "singleton"
  },
  "203": {
   "id": 203,
-  "cls": "L3.L",
+  "cls": "K3.L",
   "kind": "singleton"
  },
  "300": {
@@ -5308,7 +5308,6 @@
    {
     "f": "linkify",
     "op": "obj",
-    "cast": "expression",
     "min": 90
    },
    {
@@ -8125,7 +8124,6 @@
    {
     "f": "when",
     "op": "obj",
-    "cast": "expression",
     "min": 100
    },
    {
@@ -14194,6 +14192,11 @@
     "max": 89
    },
    {
+    "f": "strict",
+    "op": "obj",
+    "min": 115
+   },
+   {
     "f": "varContent",
     "op": "obj",
     "cast": "variable",
@@ -15692,7 +15695,7 @@
  },
  "1264": {
   "id": 1264,
-  "cls": "com.llamalab.automate.C1704y0",
+  "cls": "com.llamalab.automate.C1605v0",
   "kind": "struct",
   "ops": [
    {
@@ -16174,7 +16177,7 @@
  },
  "1275": {
   "id": 1275,
-  "cls": "com.llamalab.automate.stmt.RunnableC1672u0",
+  "cls": "com.llamalab.automate.stmt.RunnableC1591x0",
   "kind": "struct",
   "ops": [
    {
@@ -16383,6 +16386,12 @@
     "cast": "expression"
    },
    {
+    "f": "filters",
+    "op": "obj",
+    "cast": "expression",
+    "min": 115
+   },
+   {
     "f": "connectableOnly",
     "op": "obj",
     "cast": "expression",
@@ -16558,6 +16567,12 @@
     "f": "account",
     "op": "obj",
     "cast": "expression"
+   },
+   {
+    "f": "alias",
+    "op": "obj",
+    "cast": "expression",
+    "min": 115
    },
    {
     "f": "userAgent",
@@ -17226,7 +17241,6 @@
    {
     "f": "resultType",
     "op": "obj",
-    "cast": "expression",
     "min": 68
    },
    {
@@ -17540,7 +17554,7 @@
  },
  "1304": {
   "id": 1304,
-  "cls": "com.llamalab.automate.stmt.M0",
+  "cls": "com.llamalab.automate.stmt.Q0",
   "kind": "struct",
   "ops": [
    {
@@ -17556,7 +17570,7 @@
     "op": "utf_null"
    },
    {
-    "f": "_anon3",
+    "f": "M1",
     "op": "utf_null",
     "min": 11
    },
@@ -19093,7 +19107,6 @@
    {
     "f": "linkify",
     "op": "obj",
-    "cast": "expression",
     "min": 90
    },
    {
@@ -20205,6 +20218,11 @@
     "cast": "expression"
    },
    {
+    "f": "strict",
+    "op": "obj",
+    "min": 115
+   },
+   {
     "f": "resultType",
     "op": "obj",
     "cast": "expression"
@@ -20214,7 +20232,8 @@
     "op": "obj",
     "cast": "variable"
    }
-  ]
+  ],
+  "transforms": true
  },
  "1355": {
   "id": 1355,
@@ -20418,7 +20437,7 @@
  },
  "1360": {
   "id": 1360,
-  "cls": "com.llamalab.automate.stmt.O",
+  "cls": "com.llamalab.automate.stmt.T",
   "kind": "struct",
   "ops": [
    {
@@ -23212,7 +23231,7 @@
  },
  "1419": {
   "id": 1419,
-  "cls": "com.llamalab.automate.stmt.C1631a0",
+  "cls": "com.llamalab.automate.stmt.C1552e0",
   "kind": "builtin",
   "builtin": "STMT_X"
  },

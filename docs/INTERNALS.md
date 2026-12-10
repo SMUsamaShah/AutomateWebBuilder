@@ -180,6 +180,11 @@ Decompiler quirks already handled: `this` aliased to a local, virtual dispatch
 through hook methods overridden by subclasses, and reads whose values are
 discarded but still occupy bytes.
 
+A decompiler can also duplicate a shared read tail into a version branch while
+losing the jump around it. The extractor rejects fields whose read windows
+overlap, allowing the existing checked manual spec to take over. A type without
+such a fallback remains unresolved instead of producing a corrupt schema.
+
 #### Nothing is matched by an obfuscated name
 
 Those move between releases. Every one is found by what it *is*:

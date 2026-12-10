@@ -306,7 +306,7 @@ See [LLM-GUIDE.md](LLM-GUIDE.md) for how to use these in an edit.
 
 | id | name | title | what it does |
 | --- | --- | --- | --- |
-| 1417 | `FileApkExtract` | File APK extract | Extract content an Android Package file. |
+| 1417 | `FileApkExtract` | File APK extract | Extract content from an Android Package file. |
 | 1063 | `FileCopy` | File copy | Copy content on external storage. |
 | 1062 | `FileDelete` | File delete | Delete content on external storage. |
 | 1174 | `FileExists` | File exists? | Check if a file or directory exists on external storage, and get information about it. |

@@ -269,7 +269,7 @@ You need the APK only to support a newer Automate release. Then decompile it wit
 
 ```
 "LAFl"                 magic
-u16                    format version (114 = Automate 1.53)
+u16                    format version
 zig-zag varint         next free statement id
 uvarint                statement count
 statements[]           object graph, depth first
