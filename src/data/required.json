@@ -80,6 +80,10 @@
  "com.llamalab.automate.stmt.BarcodeScan": [
   "uri"
  ],
+ "com.llamalab.automate.stmt.BluetoothGattRead": [
+  "characteristicUuid",
+  "serviceUuid"
+ ],
  "com.llamalab.automate.stmt.BroadcastReceive": [
   "action"
  ],
@@ -186,6 +190,9 @@
  "com.llamalab.automate.stmt.FileWrite": [
   "targetFile"
  ],
+ "com.llamalab.automate.stmt.FlowStart": [
+  "flowUri"
+ ],
  "com.llamalab.automate.stmt.FtpAction": [
   "host"
  ],
@@ -264,15 +271,15 @@
   "inputMethod"
  ],
  "com.llamalab.automate.stmt.InterfaceAdapterUpdate": [
-  "adapterViewId"
+  "adapterViewId",
+  "interfaceUri"
+ ],
+ "com.llamalab.automate.stmt.InterfaceClicked": [
+  "interfaceUri"
  ],
  "com.llamalab.automate.stmt.InterfaceItemRequest": [
   "adapterViewId",
   "interfaceUri"
- ],
- "com.llamalab.automate.stmt.InterfaceLayoutUpdate": [
-  "interfaceUri",
-  "layoutXml"
  ],
  "com.llamalab.automate.stmt.InterfaceRequest": [
   "interfaceUri"
@@ -360,14 +367,32 @@
  "com.llamalab.automate.stmt.SpeakToFile": [
   "message"
  ],
+ "com.llamalab.automate.stmt.SystemPropertyGet": [
+  "name"
+ ],
+ "com.llamalab.automate.stmt.SystemSettingGet": [
+  "name"
+ ],
+ "com.llamalab.automate.stmt.SystemSettingSet": [
+  "name"
+ ],
  "com.llamalab.automate.stmt.TextRecognition": [
   "uri"
+ ],
+ "com.llamalab.automate.stmt.TimeZoneSet": [
+  "timeZone"
  ],
  "com.llamalab.automate.stmt.UssdRequest": [
   "request"
  ],
  "com.llamalab.automate.stmt.VariableAssign": [
   "variable"
+ ],
+ "com.llamalab.automate.stmt.VariablesGive": [
+  "takerFiberUri"
+ ],
+ "com.llamalab.automate.stmt.WakeOnLanSend": [
+  "macAddress"
  ],
  "com.llamalab.automate.stmt.WallpaperLiveSet": [
   "className",

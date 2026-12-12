@@ -2320,8 +2320,7 @@
    },
    {
     "name": "linkify",
-    "op": "obj",
-    "cast": "expression"
+    "op": "obj"
    },
    {
     "name": "positive",
@@ -4658,8 +4657,7 @@
    },
    {
     "name": "when",
-    "op": "obj",
-    "cast": "expression"
+    "op": "obj"
    },
    {
     "name": "varKey",
@@ -9541,6 +9539,10 @@
     "cast": "expression"
    },
    {
+    "name": "strict",
+    "op": "obj"
+   },
+   {
     "name": "varContent",
     "op": "obj",
     "cast": "variable"
@@ -11226,6 +11228,11 @@
     "cast": "expression"
    },
    {
+    "name": "filters",
+    "op": "obj",
+    "cast": "expression"
+   },
+   {
     "name": "connectableOnly",
     "op": "obj",
     "cast": "expression"
@@ -11371,6 +11378,11 @@
    },
    {
     "name": "account",
+    "op": "obj",
+    "cast": "expression"
+   },
+   {
+    "name": "alias",
     "op": "obj",
     "cast": "expression"
    },
@@ -11904,8 +11916,7 @@
    },
    {
     "name": "resultType",
-    "op": "obj",
-    "cast": "expression"
+    "op": "obj"
    },
    {
     "name": "columnResultType",
@@ -13413,8 +13424,7 @@
    },
    {
     "name": "linkify",
-    "op": "obj",
-    "cast": "expression"
+    "op": "obj"
    },
    {
     "name": "dismiss",
@@ -14350,6 +14360,10 @@
     "name": "xpathExpression",
     "op": "obj",
     "cast": "expression"
+   },
+   {
+    "name": "strict",
+    "op": "obj"
    },
    {
     "name": "resultType",
@@ -16780,7 +16794,7 @@
   "name": "FileApkExtract",
   "icon": 61526,
   "title": "File APK extract",
-  "summary": "Extract content an Android Package file.",
+  "summary": "Extract content from an Android Package file.",
   "doc": "file_apk_extract.html",
   "layout": "block_action",
   "ports": [

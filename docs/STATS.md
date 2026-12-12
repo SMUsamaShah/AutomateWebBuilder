@@ -10,11 +10,11 @@ it instead of quoting numbers that go stale. Regenerate with `npm run docs:stats
 
 |  | Count |
 | --- | ---: |
-| Format version written for new flows, and the newest readable | v114 |
+| Format version written for new flows, and the newest readable | v115 |
 | Object types in the wire schema (blocks, expressions, values) | 619 |
 | Block types (statements) | 420 |
-| Serialized fields across all types | 4,057 |
-| …of those, gated to a range of format versions | 497 |
+| Serialized fields across all types | 4,061 |
+| …of those, gated to a range of format versions | 501 |
 
 A version-gated field is skipped when saving a flow older than its gate, which
 is why adding a modern block to an old flow can silently drop arguments.
@@ -28,7 +28,7 @@ field of every block type.
 
 | Kind | Fields |
 | --- | ---: |
-| `expression` | 1,280 |
+| `expression` | 1,284 |
 | `variable` | 491 |
 | `integer` | 116 |
 | `flag` | 6 |
@@ -39,7 +39,7 @@ field of every block type.
 | `bigint` | 1 |
 | `array` | 1 |
 
-1,905 editable fields in total. Anything other than
+1,909 editable fields in total. Anything other than
 `expression` needs a specific node type, and ports are excluded here entirely —
 they are connections, not arguments, so use `connect()`.
 
@@ -79,8 +79,8 @@ Two independent sources, described in [INTERNALS.md](INTERNALS.md#the-linter).
 
 |  | Count |
 | --- | ---: |
-| Block classes with a required-argument check in the app | 119 |
-| Required-argument candidates found in the app’s code | 154 |
+| Block classes with a required-argument check in the app | 127 |
+| Required-argument candidates found in the app’s code | 163 |
 | Fields with enough corpus samples to say anything | 944 |
 | …set in ≥95% of real blocks, so treated as expected | 237 |
 | Flows behind those counts | 385 |

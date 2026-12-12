@@ -951,6 +951,30 @@ def extends_chain(fqcn):
     return chain
 
 SPEC_CACHE = {}
+
+
+def check_read_windows(ops):
+    """Reject decompiler output that reads one field twice at the same version.
+
+    jadx can duplicate a shared tail into a legacy branch without reconstructing
+    its jump. The Java still looks parseable, but its two tails overlap. Refuse
+    that extraction so an existing, superclass-checked manual spec can be used;
+    without a spec the type remains unresolved instead of corrupting files.
+    """
+    windows = {}
+    for op in ops:
+        field = op.get("f")
+        if not field:
+            continue
+        lo, hi = op.get("min", 0), op.get("max", 10**9)
+        if lo > hi:
+            continue  # an impossible historical branch occupies no wire slot
+        for previous_lo, previous_hi in windows.get(field, []):
+            if lo <= previous_hi and previous_lo <= hi:
+                raise ParseFail(f"overlapping reads of {field} at version {max(lo, previous_lo)}")
+        windows.setdefault(field, []).append((lo, hi))
+
+
 def spec_for(fqcn, derived=None):
     derived = derived or fqcn
     key = (fqcn, derived)
@@ -991,6 +1015,7 @@ def spec_for(fqcn, derived=None):
             return r
     try:
         r = build_ops(fqcn, body, cvar, jc, derived=derived)
+        check_read_windows(r[0])
         SPEC_CACHE[key] = r
         return r
     except ParseFail as e:

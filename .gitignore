@@ -12,6 +12,9 @@ public/fonts/AutomateIcons.ttf
 fixtures/
 *.flo
 
+# Owner-approved, AI-generated samples intended for redistribution.
+!/Sample AI generated flows/*.flo
+
 # Corpus of community flows used as lint/audit evidence — other people's work,
 # fetched with tools/fetch-community.ts, never redistributed here.
 corpus/
