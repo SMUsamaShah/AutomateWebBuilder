@@ -1,0 +1,19 @@
+Pixel Watch battery popup reminders
+
+Reminds you to charge your selected watch while you are using your phone.
+
+6–10%: a popup, short vibration and chime every five minutes.
+0–5%: an urgent popup, triple vibration and chime every minute.
+Above 10%: quiet, with no watch-status notification or reminder timer.
+
+Tap OK or let each popup close after 20 seconds. The repeat interval includes the popup's display time. Reminders wait for the phone to be interactive and unlocked. Automate's own running/service notification is separate.
+
+SETUP
+Enable Automate's Nearby devices and appear-atop-other-apps privileges. Start this flow on your phone and select your Pixel Watch. Stop older copies first. Sound follows notification volume and Do Not Disturb.
+
+READING AND CHARGING
+Queries Android's cached battery for the exact watch address you selected. Other Bluetooth devices cannot supply the watch percentage. No GATT connection, scan, recurring battery polling, ADB, Wi-Fi or running Shizuku service is needed.
+
+Android's internal battery API was verified on a Pixel 4a 5G with Android 14 and Pixel Watch 4; compatibility may differ elsewhere. The flow infers charging from a rising percentage, so reminders may continue briefly after attaching the charger. Readings older than two hours expire for reminders. Read failures are logged and briefly toasted.
+
+The flow contains a small embedded Android reader run under Automate's own identity. See the repository README for details and validation limits. Stop the flow in Automate to disable it.

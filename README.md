@@ -36,8 +36,8 @@ For example, moving a block changes its coordinates, while the editor writes the
 
 ## Where the format data comes from
 
-The format data comes from `com.llamalab.automate` 1.53.1. A decompiler produced
-the app's Java source. The `z0` and `S` methods read and write each block. A script
+The format data comes from `com.llamalab.automate` 1.54.0-play. A decompiler produced
+the app's Java source. The `w0` and `S` methods read and write each block. A script
 reads those methods and writes the format data. Nobody typed the format data by
 hand.
 
@@ -142,6 +142,16 @@ example in the guide. An example that stops working fails a test.
 `examples/app-usage-today.ts` writes a flow that asks an Android TV over ADB how long
 an app ran today. It also shows how the `Subroutine` block makes a function that you
 can reuse.
+
+[Sample AI generated flows](Sample%20AI%20generated%20flows/) contains importable
+Pixel Watch battery popup reminders and a bedtime inactivity screen lock. Each
+has a ready-to-paste description and setup notes.
+
+**Flow descriptions are separate from `.flo` files.** Downloading/importing a
+bare file does not carry its description. Paste the supplied description into
+Automate's flow Properties, or supply it as Android share/import text. See
+[flow descriptions](docs/FLOW-DESCRIPTIONS.md) for the exact metadata fields and
+why adding a description property to the binary model does not work.
 
 [docs/BLOCKS.md](docs/BLOCKS.md) lists every block type. You can also search from the
 command line:
@@ -277,8 +287,8 @@ statements[]           object graph, depth first
 
 The format version is not the app version. It is one `u16` at byte 4 of the file,
 and it counts changes to the file layout only. Automate raises it when a block
-starts to save a new field. That has happened 88 times so far, from v2 to v113.
-Automate 1.53 writes v114.
+starts to save a new field. See [STATS.md](docs/STATS.md) for the generated format
+figures.
 
 ### Files from a newer Automate
 

@@ -476,10 +476,36 @@ Measured over 1,650 connections in real flows, the app's own conventions are:
 - a continuation (`OK`, `YES`, `GO`) sits **directly below**: `dx = 0, dy = +6`
 - a side branch (`NO`, `FAIL`) goes **to the right**: `dx = +8, dy = 0`
 
-A block is 4 cells wide and 3 tall, so `dy = 6` leaves one block of clear space.
-When inserting, place relative to the neighbour (`after.y + 6`) and shift what
-follows if you need room. Overlapping blocks are legal but unreadable — the user
-has to work with the result on a phone too.
+The native app's block footprint is **8 cells wide and 6 tall**, including a
+one-cell margin; the visible body is 6 by 4 cells. `dy = 6` therefore places
+the block footprints adjacent, rather than leaving a whole block of space.
+For new diagrams, `dy = 8` or `10` and side columns at least 10 cells apart
+make connections easier to follow. Shift later blocks when inserting a step;
+do not squeeze it into an occupied gap.
+
+Check the full 8-by-6 footprint for overlaps. Overlapping blocks remain connected
+at runtime, but can trap a connector so the app's line router cannot draw its
+path. A failed route can also leave other connections undrawn. Structural
+connection validation alone will not catch this presentation problem.
+
+### Write a flow description
+
+A flow description is **not stored inside the `.flo` binary** and is not a
+`FlowModel` or `FlowBeginning` field. The Android app stores it separately and
+accepts it through `android.intent.extra.TEXT` when importing a shared flow.
+Its title can similarly arrive through `android.intent.extra.SUBJECT`, falling
+back to the filename. `FlowBeginning.title` labels an entry point only.
+
+For a downloadable flow, write a matching `.description.txt` sidecar containing
+the purpose, setup, behavior and limitations. Tell the user to paste it into
+Automate's flow **Properties → Description** after importing. Android does not
+automatically load a sidecar just because it has a matching filename. Do not
+invent a `model.description` property or append text to the binary.
+
+[FLOW-DESCRIPTIONS.md](FLOW-DESCRIPTIONS.md) explains the verified import/share
+behavior and an Android intent recipe. The curated files in
+[`Sample AI generated flows/`](../Sample%20AI%20generated%20flows/) demonstrate
+the sidecar convention.
 
 ---
 
@@ -563,7 +589,7 @@ device is not.
 
 ## 9. Pitfalls
 
-- **A file newer than `CURRENT_VERSION` (114)** is read if — and only if — it
+- **A file newer than `CURRENT_VERSION`** is read if — and only if — it
   re-encodes byte for byte, and `model.aheadOfBuild` then says so. Otherwise it
   is refused, and the schema needs regenerating from a newer APK — see
   [INTERNALS.md](INTERNALS.md). Do not try to bypass that refusal: it means a

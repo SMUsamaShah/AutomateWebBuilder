@@ -35,8 +35,10 @@ Do not edit these files. A script writes them:
 Do not write a count or a figure into a document. The number goes out of date.
 Link to `docs/STATS.md`.
 
-Do not commit `.flo` files. Do not commit `public/fonts/AutomateIcons.ttf`. Git
-ignores both files.
+Do not commit private or community `.flo` files. The owner-approved examples in
+`Sample AI generated flows/` are the sole exception; include a matching
+`.description.txt` file and document setup and limitations. Do not commit
+`public/fonts/AutomateIcons.ttf`.
 
 A field with `op: 'obj'` does not accept every expression. Call
 `fieldKind(typeId, field)` first. This function gives the type that the field

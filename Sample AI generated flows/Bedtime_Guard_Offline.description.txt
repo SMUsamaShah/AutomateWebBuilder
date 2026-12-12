@@ -1,0 +1,17 @@
+Bedtime inactivity screen lock
+
+Protects the phone battery when a video keeps the screen awake after you stop interacting. It checks Android's actual user-activity marker, not accelerometer movement, so breathing while the phone rests on your chest does not reset the timer.
+
+START MODES
+Start bedtime guard: warn after five minutes without input, then allow 20 seconds to respond. Checks about every 10 seconds.
+Test guard: warn after 30 seconds, then allow 15 seconds. Checks about every five seconds.
+Allow an extra check interval plus Android scheduling delay. Start one mode at a time and stop older copies first.
+
+When “Still watching?” appears, Keep watching restarts the timer. An unanswered warning attempts to pause media, then locks the screen. Stop guard or dismissing the warning before timeout stops the whole flow.
+
+The controller stays armed after screen-off and resumes with a fresh timer after unlocking. It has no nightly schedule: while armed it also monitors daytime use. Stop it in Automate when no longer wanted.
+
+SETUP
+Grant Automate's DUMP permission once through ADB or a Shizuku-enabled terminal. Enable the requested appear-atop-other-apps and accessibility/screen-control privileges. The repository README gives the grant command. No network or continuously running ADB/Shizuku service is needed afterward.
+
+This detects inactivity, not sleep. Reading or watching without touching can trigger a warning. Activity-read or screen-lock failures stop the guard and are logged. The activity marker was checked on a Pixel 4a 5G with Android 14; other versions may differ. Try Test guard before relying on it.

@@ -235,7 +235,8 @@ npm run docs:stats
 ```
 
 The corpus is **not** committed — other people's flows, and `.gitignore`
-excludes `*.flo` and `corpus/`.
+excludes private `*.flo` files and `corpus/`. Only the owner-approved examples
+in `Sample AI generated flows/` are tracked.
 
 Selection matters more than volume. The catalogue holds tens of thousands of
 flows; the fetcher ranks by statement count, because one large flow exercises
@@ -354,6 +355,7 @@ must lex.
 ## 8. House rules
 
 - Never hand-edit `src/data/*.json` or `docs/STATS.md` / `docs/BLOCKS.md`.
-- Never commit `.flo` files or `public/fonts/AutomateIcons.ttf` — users' personal
-  flows and LlamaLab's asset, both deliberately ignored.
+- Never commit private/community `.flo` files or `public/fonts/AutomateIcons.ttf`.
+  The curated examples in `Sample AI generated flows/` are the sole flow-file
+  exception and need matching descriptions and setup notes.
 - Quote no derived number in prose. Link to [STATS.md](STATS.md).
